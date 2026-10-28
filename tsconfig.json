@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    // VitePress's declarations also reference Vue and browser APIs.
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    // Vite bundles the config and its extensionless TypeScript imports.
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["node", "web-bluetooth"],
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": true,
+    "esModuleInterop": true
+  },
+  "include": [".vitepress/*.mts", ".vitepress/*.ts", "scripts/*.mjs"]
+}
