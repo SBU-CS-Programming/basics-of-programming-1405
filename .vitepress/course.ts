@@ -1,0 +1,140 @@
+// Shared course metadata, team, and session navigation. Lesson bodies stay in Markdown.
+export const courseLogo = { src: '/brand/cpp-logo.png', alt: 'C++' }
+export const courseRepository = 'https://github.com/sbu-cs-programming/basics-of-programming-1405'
+export const courseBase = '/basics-of-programming-1405/'
+// VitePress's sidebar normalizer does not add the base to non-HTML assets.
+export const courseAssetLink = (url: string) => url.startsWith('/') && !url.startsWith('//') && !url.startsWith(courseBase) ? courseBase.slice(0, -1) + url : url
+
+export const courseLocales = {
+  en: {
+    lang: 'en', dir: 'ltr', label: 'English', code: 'C++',
+    title: 'Basics of Programming — C++', heading: 'Basics of Programming',
+    description: 'Sessions, practice, and learning resources for Basics of Programming, academic year 1405–1406.',
+    identity: 'Computer Science', organization: 'Computer Science · Shahid Beheshti University', university: 'Shahid Beheshti University',
+    year: 'Academic year 1405–1406', yearNumber: '1405–1406',
+    repositoryLabel: 'Course repository on GitHub',
+    sampleLabel: 'Experimental sample',
+    sessionLibrary: 'Session library', sessionsEmpty: 'No sessions have been published yet.',
+    pages: { course: 'Course', schedule: 'Session library', resources: 'Learning guide', team: 'Course Team' },
+    session: { notes: 'Session notes', materials: 'Materials', read: 'Read online', missing: 'Not provided', label: 'Session', breadcrumb: 'Session navigation' },
+    pdf: { language: 'Reading language', reader: 'Read online', downloads: 'Downloads', download: 'Download', open: 'Open PDF in a new tab', fallback: 'If the PDF does not appear, open it in a new tab or use a download link below.', unavailable: 'No PDF version is available here.' },
+    team: { instructor: 'Course Instructor', headTA: 'Head Teaching Assistant', assistants: 'Teaching Assistants', sorting: 'Team members are listed in alphabetical order by surname.', profile: 'GitHub profile', profileLabel: 'GitHub profile of', footerNavigation: 'Course team and repository', repository: 'GitHub Repository' },
+    materialNames: ['Presentation', 'Instructor’s PDF', 'Cheat sheet', 'Workshop questions', 'Workshop solutions', 'Weekly questions', 'Weekly solutions']
+  },
+  fa: {
+    lang: 'fa', dir: 'rtl', label: 'فارسی', code: 'C++',
+    title: 'مبانی برنامه‌سازی — ++C', heading: 'مبانی برنامه‌سازی',
+    description: 'جلسه‌ها، تمرین‌ها و منابع یادگیری درس مبانی برنامه‌سازی، سال تحصیلی ۱۴۰۵–۱۴۰۶.',
+    identity: 'علوم کامپیوتر', organization: 'علوم کامپیوتر · دانشگاه شهید بهشتی', university: 'دانشگاه شهید بهشتی',
+    year: 'سال تحصیلی ۱۴۰۵–۱۴۰۶', yearNumber: '1405–1406',
+    repositoryLabel: 'مخزن درس در گیت‌هاب',
+    sampleLabel: 'نمونهٔ آزمایشی',
+    sessionLibrary: 'مجموعهٔ جلسه‌ها', sessionsEmpty: 'هنوز جلسه‌ای منتشر نشده است.',
+    pages: { course: 'درس', schedule: 'مجموعهٔ جلسه‌ها', resources: 'راهنمای یادگیری', team: 'تیم درس' },
+    session: { notes: 'یادداشت‌های جلسه', materials: 'منابع جلسه', read: 'مطالعه در وب', missing: 'ارائه نشده', label: 'جلسه', breadcrumb: 'مسیر جلسه' },
+    pdf: { language: 'زبان مطالعه', reader: 'مطالعه در وب', downloads: 'دریافت فایل', download: 'دریافت', open: 'باز کردن پی‌دی‌اف در زبانهٔ جدید', fallback: 'اگر پی‌دی‌اف نمایش داده نشد، آن را در زبانهٔ جدید باز کنید یا از پیوندهای دریافت فایل استفاده کنید.', unavailable: 'در اینجا نسخه‌ای از پی‌دی‌اف در دسترس نیست.' },
+    team: { instructor: 'استاد درس', headTA: 'سرپرست دستیاران آموزشی', assistants: 'دستیاران آموزشی', sorting: 'اعضای تیم بر اساس ترتیب الفبایی نام خانوادگی مرتب شده‌اند.', profile: 'پروفایل گیت‌هاب', profileLabel: 'پروفایل گیت‌هابِ', footerNavigation: 'تیم درس و مخزن', repository: 'مخزن گیت‌هاب' },
+    materialNames: ['ارائهٔ جلسه', 'پی‌دی‌اف استاد', 'خلاصهٔ نکات', 'پرسش‌های کارگاه', 'پاسخ کارگاه', 'پرسش‌های هفتگی', 'پاسخ‌های هفتگی']
+  }
+} as const
+
+export type CourseLanguage = keyof typeof courseLocales
+export const courseLanguage = (lang: string): CourseLanguage => lang === 'fa' ? 'fa' : 'en'
+export const coursePath = (path: string, lang: CourseLanguage) => `${lang === 'fa' ? '/fa' : ''}${path}`
+
+// Also consumed by scripts/update-team-readme.mjs; edit people here, then regenerate.
+export const courseTeam = {
+  instructor: { name: { en: 'Saeed Reza Kheradpisheh', fa: 'سعیدرضا خردپیشه' }, surname: { en: 'Kheradpisheh', fa: 'خردپیشه' }, url: 'https://github.com/SRKH' },
+  headTA: { name: { en: 'Aryan Ghasemi', fa: 'آرین قاسمی' }, surname: { en: 'Ghasemi', fa: 'قاسمی' }, url: 'https://github.com/AryanGh-imp' },
+  assistants: [
+    { name: { en: 'Alireza Heydari', fa: 'علیرضا حیدری' }, surname: { en: 'Heydari', fa: 'حیدری' }, url: 'https://github.com/AlirezaHeydari-Dev' },
+    { name: { en: 'AmirHossein Goodarzizadeh', fa: 'امیرحسین گودرزی' }, surname: { en: 'Goodarzizadeh', fa: 'گودرزی' }, url: 'https://github.com/SIZH3N' },
+    { name: { en: 'Bita Hajati', fa: 'بیتا حاجتی' }, surname: { en: 'Hajati', fa: 'حاجتی' }, url: 'https://github.com/bita-hajati' },
+    { name: { en: 'Farnam Jahangard', fa: 'فرنام جهانگرد' }, surname: { en: 'Jahangard', fa: 'جهانگرد' }, url: 'https://github.com/farnamjhn' },
+    { name: { en: 'Fateme Azizi', fa: 'فاطمه عزیزی' }, surname: { en: 'Azizi', fa: 'عزیزی' }, url: 'https://github.com/F4temeAzizi' },
+    { name: { en: 'Meraj Derafshi', fa: 'معراج درفشی' }, surname: { en: 'Derafshi', fa: 'درفشی' }, url: 'https://github.com/MerajDerafshi' },
+    { name: { en: 'Mobin Abedian', fa: 'مبین عابدیان' }, surname: { en: 'Abedian', fa: 'عابدیان' }, url: 'https://github.com/fermow' },
+    { name: { en: 'Mohammad Matin Ardestani', fa: 'متین اردستانی' }, surname: { en: 'Ardestani', fa: 'اردستانی' }, url: 'https://github.com/Matin-Ardestani' },
+    { name: { en: 'Mohammadreza Ashrafian', fa: 'محمدرضا اشرفیان' }, surname: { en: 'Ashrafian', fa: 'اشرفیان' }, url: 'https://github.com/mohammadrezaashrafian' },
+    { name: { en: 'Parmis Jamami', fa: 'پارمیس جمامی' }, surname: { en: 'Jamami', fa: 'جمامی' }, url: 'https://github.com/parmis-jamami' }
+  ]
+}
+
+export function courseTeamFor(language: CourseLanguage) {
+  const collator = new Intl.Collator(language, { sensitivity: 'base' })
+  const localize = (person: typeof courseTeam.instructor) => ({ name: person.name[language], url: person.url })
+  return {
+    instructor: localize(courseTeam.instructor),
+    headTA: localize(courseTeam.headTA),
+    assistants: [...courseTeam.assistants].sort((a, b) =>
+      collator.compare(a.surname[language], b.surname[language]) || collator.compare(a.name[language], b.name[language])
+    ).map(localize)
+  }
+}
+
+// Fixed formats: presentations, instructor notes, and cheat sheets are PDF downloads.
+export const materialTypes = [
+  { key: 'presentation', format: 'pdf' },
+  { key: 'instructor', format: 'pdf' },
+  { key: 'cheat-sheet', format: 'pdf' },
+  { key: 'workshop', format: 'markdown' },
+  { key: 'workshop-solutions', format: 'markdown' },
+  { key: 'weekly-questions', format: 'markdown' },
+  { key: 'weekly-solutions', format: 'markdown' }
+] as const
+export type MaterialKey = typeof materialTypes[number]['key']
+type MarkdownMaterial = 'workshop' | 'workshop-solutions' | 'weekly-questions' | 'weekly-solutions'
+export type PdfMode = 'local' | 'release'
+export type PdfAsset = { file: string; release?: string }
+export type PdfMaterial = Partial<Record<CourseLanguage, PdfAsset>>
+export const pdfLanguageLabels = { en: 'English', fa: 'فارسی' } as const
+export function pdfLink(asset: PdfAsset | undefined, mode: PdfMode, localFiles?: readonly string[]) {
+  if (!asset) return undefined
+  return mode === 'local'
+    ? (!localFiles || localFiles.includes(asset.file) ? `/materials/experimental/${asset.file}` : undefined)
+    : asset.release
+}
+export type CourseSession = {
+  path: string
+  status: 'illustrative' | 'approved'
+  title: Record<CourseLanguage, string>
+  summary: Record<CourseLanguage, string>
+  notes?: boolean
+  materials: Partial<Record<MarkdownMaterial, boolean>> & Partial<Record<'presentation' | 'instructor' | 'cheat-sheet', PdfMaterial>>
+}
+
+// Only register sessions intended for publication, with paired source pages.
+// Array order controls numbering; stable paths survive later reordering.
+// The initial deployment has no published sessions.
+export const courseSessions: CourseSession[] = []
+
+export const sessionNumber = (session: CourseSession) => String(courseSessions.indexOf(session) + 1).padStart(2, '0')
+export const sessionLabel = (session: CourseSession, language: CourseLanguage) => `${sessionNumber(session)} — ${session.title[language]}`
+export const materialLabel = (key: MaterialKey, language: CourseLanguage) => courseLocales[language].materialNames[materialTypes.findIndex(type => type.key === key)]
+export function sessionMaterials(session: CourseSession, language: CourseLanguage, mode: PdfMode = 'release', localFiles?: readonly string[]) {
+  return materialTypes.map(type => {
+    const value = session.materials[type.key]
+    const downloads = typeof value === 'object' ? ([language, language === 'en' ? 'fa' : 'en'] as CourseLanguage[]).flatMap(locale => {
+      const link = pdfLink(value[locale], mode, localFiles)
+      return link ? [{ language: locale, label: pdfLanguageLabels[locale], link }] : []
+    }) : []
+    return {
+      ...type, label: materialLabel(type.key, language), downloads,
+      // A declared resource always has a page, even when this mode has no PDF downloads.
+      link: value ? coursePath(`${session.path}/${type.key}`, language) : undefined
+    }
+  })
+}
+export function sessionResources(session: CourseSession, language: CourseLanguage, mode: PdfMode = 'release', localFiles?: readonly string[]) {
+  const notes = session.notes ? [{ key: 'notes', label: courseLocales[language].session.notes, format: 'markdown', link: coursePath(`${session.path}/notes`, language), downloads: [] }] : []
+  return [...notes, ...sessionMaterials(session, language, mode, localFiles).flatMap(material => material.link ? [{ ...material, link: material.link }] : [])]
+}
+export function sessionPage(relativePath: string) {
+  const language = courseLanguage(relativePath.startsWith('fa/') ? 'fa' : 'en')
+  const route = '/' + relativePath.replace(/^fa\//, '').replace(/\.md$/, '')
+  const session = courseSessions.find(item => route === item.path || route.startsWith(item.path + '/'))
+  if (!session) return undefined
+  const resource = route === session.path ? undefined : sessionResources(session, language).find(item => coursePath(route, language) === item.link)
+  if (route !== session.path && !resource) return undefined
+  return { session, language, resource }
+}
