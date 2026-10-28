@@ -1,0 +1,36 @@
+{
+  "name": "basics-of-programming-1405",
+  "version": "1.0.0",
+  "description": "Course materials and programming assignments for Basics of Programming (C++) — Academic Year 1405–1406, Shahid Beheshti University.",
+  "private": true,
+  "scripts": {
+    "docs:dev": "node scripts/local-site.mjs dev",
+    "docs:build": "vitepress build",
+    "docs:preview": "vitepress preview",
+    "docs:build:local": "node scripts/local-site.mjs build",
+    "docs:preview:local": "node scripts/local-site.mjs preview",
+    "docs:typecheck": "node scripts/fix-vitepress-types.mjs && tsc --project tsconfig.json",
+    "postinstall": "node scripts/fix-vitepress-types.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sbu-cs-programming/basics-of-programming-1405.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/sbu-cs-programming/basics-of-programming-1405/issues"
+  },
+  "homepage": "https://github.com/sbu-cs-programming/basics-of-programming-1405#readme",
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "pdfjs-dist": "6.2.108",
+    "typescript": "5.9.3",
+    "vitepress": "^1.6.4"
+  },
+  "overrides": {
+    "vite": "6.4.4"
+  }
+}
