@@ -21,7 +21,7 @@ The long-term vision is to maintain a reliable learning resource that can evolve
 <!-- course-team:start — generated from .vitepress/course.ts -->
 ## Course team
 
-**Instructor:** [Saeed Reza Kheradpisheh](https://github.com/SRKH)
+**Instructor:** [Dr. Saeed Reza Kheradpisheh](https://github.com/SRKH)
 
 **Head Teaching Assistant:** [Aryan Ghasemi](https://github.com/AryanGh-imp)
 
