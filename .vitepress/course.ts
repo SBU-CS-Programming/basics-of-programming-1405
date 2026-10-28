@@ -44,7 +44,7 @@ export const coursePath = (path: string, lang: CourseLanguage) => `${lang === 'f
 
 // Also consumed by scripts/update-team-readme.mjs; edit people here, then regenerate.
 export const courseTeam = {
-  instructor: { name: { en: 'Saeed Reza Kheradpisheh', fa: 'سعیدرضا خردپیشه' }, surname: { en: 'Kheradpisheh', fa: 'خردپیشه' }, url: 'https://github.com/SRKH' },
+  instructor: { name: { en: 'Dr. Saeed Reza Kheradpisheh', fa: 'دکتر سعیدرضا خردپیشه' }, surname: { en: 'Kheradpisheh', fa: 'خردپیشه' }, url: 'https://github.com/SRKH' },
   headTA: { name: { en: 'Aryan Ghasemi', fa: 'آرین قاسمی' }, surname: { en: 'Ghasemi', fa: 'قاسمی' }, url: 'https://github.com/AryanGh-imp' },
   assistants: [
     { name: { en: 'Alireza Heydari', fa: 'علیرضا حیدری' }, surname: { en: 'Heydari', fa: 'حیدری' }, url: 'https://github.com/AlirezaHeydari-Dev' },
