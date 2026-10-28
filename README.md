@@ -1,2 +1,59 @@
-# basics-of-programming-1405
-Course materials and programming assignments for Basics of Programming (C++) — Academic Year 1405–1406, Shahid Beheshti University.
+![Basics of Programming — C++](./public/brand/repository-banner.png)
+
+# Basics of Programming — C++
+
+A bilingual learning resource for the **Basics of Programming (C++)** course at **Shahid Beheshti University**, academic year **1405–1406**.
+
+The website organizes course sessions, presentations, exercises, solutions, and reference materials in English and Persian.
+
+The website is being prepared for its initial publication. Session materials will be listed after they are approved for publication.
+
+Built with [VitePress](https://vitepress.dev/), the site features responsive layouts, light and dark themes, Persian right-to-left support, and an integrated PDF viewer.
+
+## Purpose and Vision
+
+The project's purpose is to make course materials easier to access, navigate, and review throughout the academic year. By bringing learning resources together in one place, it supports independent study, programming practice, and a clearer path through course topics.
+
+The long-term vision is to maintain a reliable learning resource that can evolve with the course and be handed over to future teaching teams. A structured codebase and organized content make it easier to maintain existing materials, introduce improvements, and preserve continuity across academic years.
+
+<!-- course-team:start — generated from .vitepress/course.ts -->
+## Course team
+
+**Instructor:** [Saeed Reza Kheradpisheh](https://github.com/SRKH)
+
+**Head Teaching Assistant:** [Aryan Ghasemi](https://github.com/AryanGh-imp)
+
+**Teaching Assistants** — listed alphabetically by surname:
+
+- [Mobin Abedian](https://github.com/fermow)
+- [Mohammad Matin Ardestani](https://github.com/Matin-Ardestani)
+- [Mohammadreza Ashrafian](https://github.com/mohammadrezaashrafian)
+- [Fateme Azizi](https://github.com/F4temeAzizi)
+- [Meraj Derafshi](https://github.com/MerajDerafshi)
+- [AmirHossein Goodarzizadeh](https://github.com/SIZH3N)
+- [Bita Hajati](https://github.com/bita-hajati)
+- [Alireza Heydari](https://github.com/AlirezaHeydari-Dev)
+- [Farnam Jahangard](https://github.com/farnamjhn)
+- [Parmis Jamami](https://github.com/parmis-jamami)
+<!-- course-team:end -->
+
+## For contributors
+
+Requires Node.js 24 and npm.
+
+```sh
+npm ci
+npm run docs:dev
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions and contribution guidelines.
+
+## Rights and attribution
+
+The project's software and associated documentation are licensed under the [MIT License](LICENSE). The self-hosted Vazirmatn font is distributed under the [SIL Open Font License](public/fonts/vazirmatn/OFL.txt).
+
+Educational materials may have separate distribution and attribution requirements. Follow the applicable notices and permissions when using or sharing them.
+
+---
+
+Maintained for current students and future teaching teams.
