@@ -4,6 +4,8 @@
 
 A bilingual learning resource for the **Basics of Programming (C++)** course at **Shahid Beheshti University**, academic year **1405–1406**.
 
+[Visit the course website](https://sbu-cs-programming.github.io/basics-of-programming-1405/)
+
 The website organizes course sessions, presentations, exercises, solutions, and reference materials in English and Persian.
 
 The website is being prepared for its initial publication. Session materials will be listed after they are approved for publication.
