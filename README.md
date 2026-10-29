@@ -46,7 +46,7 @@ Requires Node.js 24 and npm.
 ```sh
 npm ci
 npm run docs:dev
-```
+``` 
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions and contribution guidelines.
 
