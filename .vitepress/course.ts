@@ -105,8 +105,34 @@ export type CourseSession = {
 
 // Only register sessions intended for publication, with paired source pages.
 // Array order controls numbering; stable paths survive later reordering.
-// The initial deployment has no published sessions.
-export const courseSessions: CourseSession[] = []
+const orientationPresentation = {
+  en: 'cpp-1405-1406-s01-orientation-presentation-en-v1.pdf',
+  fa: 'cpp-1405-1406-s01-orientation-presentation-fa-v1.pdf'
+}
+
+export const courseSessions: CourseSession[] = [
+  {
+    path: '/sessions/s01-orientation',
+    status: 'approved',
+    title: { en: 'Course orientation', fa: 'معارفهٔ درس' },
+    summary: {
+      en: 'Course schedule, assignments, workshops, assessment, and how to get started.',
+      fa: 'برنامهٔ جلسه‌ها، تمرین‌ها، کارگاه‌ها، شیوهٔ ارزیابی و آماده‌شدن برای شروع درس.'
+    },
+    materials: {
+      presentation: {
+        en: {
+          file: orientationPresentation.en,
+          release: `${courseRepository}/releases/download/course-materials-1405/${orientationPresentation.en}`
+        },
+        fa: {
+          file: orientationPresentation.fa,
+          release: `${courseRepository}/releases/download/course-materials-1405/${orientationPresentation.fa}`
+        }
+      }
+    }
+  }
+]
 
 export const sessionNumber = (session: CourseSession) => String(courseSessions.indexOf(session) + 1).padStart(2, '0')
 export const sessionLabel = (session: CourseSession, language: CourseLanguage) => `${sessionNumber(session)} — ${session.title[language]}`

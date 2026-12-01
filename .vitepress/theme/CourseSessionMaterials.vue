@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { courseLocales, sessionMaterials, sessionPage, sessionResources } from '../course'
 
+const props = defineProps<{ hideUnavailable?: boolean }>()
 const { page } = useData()
 const context = computed(() => sessionPage(page.value.relativePath))
 const course = computed(() => context.value && courseLocales[context.value.language])
@@ -20,6 +21,6 @@ const missing = computed(() => context.value ? sessionMaterials(context.value.se
         </a>
       </li>
     </ul>
-    <p v-if="missing" class="course-unavailable">{{ course.session.missing }}: {{ missing }}.</p>
+    <p v-if="!props.hideUnavailable && missing" class="course-unavailable">{{ course.session.missing }}: {{ missing }}.</p>
   </div>
 </template>
