@@ -85,6 +85,7 @@ export const materialTypes = [
 export type MaterialKey = typeof materialTypes[number]['key']
 type MarkdownMaterial = 'workshop' | 'workshop-solutions' | 'weekly-questions' | 'weekly-solutions'
 export type PdfMode = 'local' | 'release'
+export const releasePdfPreviewDir = 'materials/release'
 export type PdfAsset = { file: string; release?: string }
 export type PdfMaterial = Partial<Record<CourseLanguage, PdfAsset>>
 export const pdfLanguageLabels = { en: 'English', fa: 'فارسی' } as const

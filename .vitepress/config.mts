@@ -2,9 +2,11 @@ import { defineConfigWithTheme, type DefaultTheme } from 'vitepress'
 import { courseAssetLink, courseBase, courseLocales, courseLogo, coursePath, courseRepository, courseSessions, courseTeamFor, sessionLabel, sessionPage, sessionResources } from './course'
 import { availableLocalPdfFiles, localPdfPlugin, finishPdfBuild } from './local-pdfs'
 import { pdfjsAssets } from './pdfjs-assets'
+import { copyReleasePdfs } from './release-pdfs'
 import { excludedSessionPages } from './session-pages'
 
 const localPdfPreview = process.env.COURSE_LOCAL_PDFS === '1'
+const releasePdfPreview = !localPdfPreview && process.env.COURSE_RELEASE_PDFS === '1'
 const pdfMode = localPdfPreview ? 'local' : 'release'
 const localPdfFiles = localPdfPreview ? availableLocalPdfFiles() : []
 
@@ -60,14 +62,17 @@ function courseTheme(persian: boolean): DefaultTheme.Config {
 }
 
 // https://vitepress.dev/reference/site-config
-export default defineConfigWithTheme<DefaultTheme.Config & { localPdfPreview?: boolean; localPdfFiles?: string[] }>({
+export default defineConfigWithTheme<DefaultTheme.Config & { localPdfPreview?: boolean; localPdfFiles?: string[]; releasePdfPreview?: boolean }>({
   title: courseLocales.en.title,
   titleTemplate: false,
   description: courseLocales.en.description,
   base: courseBase,
   outDir: localPdfPreview ? '.vitepress/cache/local-site' : '.vitepress/dist',
   vite: { plugins: [pdfjsAssets(), ...(localPdfPreview ? [localPdfPlugin()] : [])] },
-  buildEnd: config => finishPdfBuild(config, localPdfPreview),
+  async buildEnd(config) {
+    await finishPdfBuild(config, localPdfPreview)
+    if (releasePdfPreview) await copyReleasePdfs(config.outDir)
+  },
   head: [
     ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: `${courseBase}brand/favicon-32.png` }],
     ['link', { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: `${courseBase}brand/favicon.svg` }]
@@ -115,6 +120,7 @@ export default defineConfigWithTheme<DefaultTheme.Config & { localPdfPreview?: b
   themeConfig: {
     localPdfPreview,
     localPdfFiles,
+    releasePdfPreview,
     search: {
       provider: 'local',
       options: {
@@ -135,8 +141,10 @@ export default defineConfigWithTheme<DefaultTheme.Config & { localPdfPreview?: b
             src = src.replace('<CourseSessionMaterials />', sessionResources(session, language, pdfMode).map(item => `- [${item.label}](${item.link})`).join('\n'))
             if (resource?.format === 'pdf') {
               const downloads = sessionResources(session, language, pdfMode, localPdfFiles).find(item => item.key === resource.key)?.downloads || []
+              const readerHeading = localPdfPreview || (releasePdfPreview && session.status === 'approved')
+                ? `## ${course.pdf.reader} {#pdf-reader}\n\n` : ''
               src = src.replace('<CoursePdfResource />', downloads.length
-                ? `## ${course.pdf.reader} {#pdf-reader}\n\n## ${course.pdf.downloads} {#pdf-downloads}\n\n${downloads.map(item => `- [${item.label} PDF](${courseAssetLink(item.link)})`).join('\n')}`
+                ? `${readerHeading}## ${course.pdf.downloads} {#pdf-downloads}\n\n${downloads.map(item => `- [${item.label} PDF](${courseAssetLink(item.link)})`).join('\n')}`
                 : course.pdf.unavailable)
             }
           }

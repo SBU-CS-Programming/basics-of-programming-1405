@@ -61,7 +61,7 @@ PDF.js assets are served from the site rather than a viewer CDN. Keep the worker
 
 PDF material keys are `presentation`, `instructor` and `cheat-sheet`. Their optional language records have the shape `{ en: { file, release? }, fa: { file, release? } }`. Omit an unavailable translation. `file` is a versioned basename; `release` is the exact verified HTTPS asset URL in this repository's `course-materials-1405` Release. Follow the checker’s annual filename convention: `cpp-1405-1406-<session-slug>-<material-key>-<en|fa>[-experimental]-v<number>.pdf`.
 
-Production uses configured `release` URLs. Do not invent a destination, use a machine path, or substitute a `latest` link. Missing URLs produce unavailable-resource messages; a successful site build is therefore not evidence of working downloads. PDF binaries do not belong in `public/`; the publication guard rejects them.
+Download links use the configured `release` URLs. For the PDF.js reader, the publishing build downloads the approved PDFs into `materials/release/` in the Pages artifact so the browser can read them from the site origin. Keep PDF binaries out of the Git tree and `public/`. Missing Release URLs produce unavailable-resource messages.
 
 ## Dependencies and type checking
 
@@ -97,7 +97,7 @@ Keep theme changes scoped. Shared light/dark tokens, Shiki `github-light`/`githu
 | `node scripts/check-course.mjs --manifest` | Print planned asset destinations, explicitly unverified; performs no upload. |
 | `node scripts/check-course.mjs --production` | Require approved sessions and configured Release URLs for every declared PDF; no remote availability test. An empty publication registry is valid. |
 | `node scripts/update-team-readme.mjs --check` | Read-only check that the bounded README team section matches shared data. |
-| `npm run docs:build` | Compile/bundle/render and check internal page links. |
+| `npm run docs:build` | Compile and check internal page links. Set `COURSE_RELEASE_PDFS=1` to enable the embedded reader and populate it from the approved Release assets. |
 | `npm ls --all` / `npm audit` | Inspect dependency consistency / known advisories. |
 | `node --check scripts/check-course.mjs` | Syntax-check the course validator without running it. |
 | `node --check scripts/fix-vitepress-types.mjs` | Syntax-check the declaration repair without running it. |
@@ -107,7 +107,7 @@ There is no configured lint command. Validation, browser inspection and anonymou
 
 The workflow runs on pull requests/pushes targeting `main` and manual dispatch. Its build job uses Node 24, `npm ci`, type/content/README checks and a production build. Inspect each check's result before publication.
 
-Artifact upload and deployment require `main`, a non-PR event and `PAGES_DEPLOY_ENABLED=true`. The publication path also runs the production PDF readiness check. Upload selects only `.vitepress/dist`. Deployment depends on the build job, uses the `github-pages` environment and has its own Pages/OIDC write permissions; default workflow permissions are `contents: read`. Inspect these gates after any workflow change. Do not enable publication merely to test a change.
+Artifact upload and deployment require `main`, a non-PR event and `PAGES_DEPLOY_ENABLED=true`. The publication path runs the production PDF readiness check before the build and enables `COURSE_RELEASE_PDFS`. Upload selects only `.vitepress/dist`. Deployment depends on the build job, uses the `github-pages` environment and has its own Pages/OIDC write permissions; default workflow permissions are `contents: read`. Inspect these gates after any workflow change. Do not enable publication merely to test a change.
 
 ### README synchronization
 
