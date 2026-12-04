@@ -111,6 +111,13 @@ const orientationPresentation = {
   fa: 'cpp-1405-1406-s01-orientation-presentation-fa-v1.pdf'
 }
 
+const problemSolvingPdfs = {
+  presentationEn: 'cpp-1405-1406-s02-problem-solving-presentation-en-v1.pdf',
+  instructorEn: 'cpp-1405-1406-s02-problem-solving-instructor-en-v1.pdf',
+  cheatSheetEn: 'cpp-1405-1406-s02-problem-solving-cheat-sheet-en-v1.pdf',
+  cheatSheetFa: 'cpp-1405-1406-s02-problem-solving-cheat-sheet-fa-v1.pdf'
+}
+
 export const courseSessions: CourseSession[] = [
   {
     path: '/sessions/s01-orientation',
@@ -131,6 +138,40 @@ export const courseSessions: CourseSession[] = [
           release: `${courseRepository}/releases/download/course-materials-1405/${orientationPresentation.fa}`
         }
       }
+    }
+  },
+  {
+    path: '/sessions/s02-problem-solving',
+    status: 'approved',
+    title: { en: 'Problem Solving', fa: 'حل مسئله' },
+    summary: {
+      en: 'Define a problem, design an algorithm with flowcharts and pseudocode, and check it by tracing examples.',
+      fa: 'تعریف مسئله، طراحی الگوریتم با فلوچارت و شبه‌کد و بررسی آن با ردگیری مثال‌ها.'
+    },
+    materials: {
+      presentation: {
+        en: {
+          file: problemSolvingPdfs.presentationEn,
+          release: `${courseRepository}/releases/download/course-materials-1405/${problemSolvingPdfs.presentationEn}`
+        }
+      },
+      instructor: {
+        en: {
+          file: problemSolvingPdfs.instructorEn,
+          release: `${courseRepository}/releases/download/course-materials-1405/${problemSolvingPdfs.instructorEn}`
+        }
+      },
+      'cheat-sheet': {
+        en: {
+          file: problemSolvingPdfs.cheatSheetEn,
+          release: `${courseRepository}/releases/download/course-materials-1405/${problemSolvingPdfs.cheatSheetEn}`
+        },
+        fa: {
+          file: problemSolvingPdfs.cheatSheetFa,
+          release: `${courseRepository}/releases/download/course-materials-1405/${problemSolvingPdfs.cheatSheetFa}`
+        }
+      },
+      workshop: true
     }
   }
 ]
