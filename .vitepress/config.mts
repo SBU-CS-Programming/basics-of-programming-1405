@@ -78,7 +78,7 @@ export default defineConfigWithTheme<DefaultTheme.Config & { localPdfPreview?: b
     ['link', { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: `${courseBase}brand/favicon.svg` }]
   ],
   srcExclude: [
-    'README.md', 'CONTRIBUTING.md', 'docs/maintenance.md', 'api-examples.md', 'markdown-examples.md',
+    'README.md', 'CONTRIBUTING.md', 'docs/maintenance.md', 'docs/session-publisher*.md', 'api-examples.md', 'markdown-examples.md',
     ...excludedSessionPages()
   ],
   ignoreDeadLinks: false,

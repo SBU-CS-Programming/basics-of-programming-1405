@@ -24,6 +24,8 @@ Preview serves the last build; rebuild after changing source. A successful build
 
 ## Add or edit learning content
 
+Use the local Session Publisher to prepare and publish a session from a form. The guides cover setup, file names, Release uploads and the final checklist. [English](docs/session-publisher.md) · [فارسی](docs/session-publisher.fa.md)
+
 The initial site has no published sessions. For a future approved session, add matching source pages under `sessions/` and `fa/sessions/`, then register the session in [`.vitepress/course.ts`](.vitepress/course.ts). Only registered session/resource pages enter the website.
 
 1. Create English and Persian overview pages with the same stable slug and the heading structure below.

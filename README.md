@@ -41,6 +41,8 @@ The long-term vision is to maintain a reliable learning resource that can evolve
 
 ## For contributors
 
+Use the local Session Publisher to add or update course sessions. [English guide](docs/session-publisher.md) · [راهنمای فارسی](docs/session-publisher.fa.md)
+
 Requires Node.js 24 and npm.
 
 ```sh

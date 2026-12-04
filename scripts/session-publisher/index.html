@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>انتشار جلسه · مبانی برنامه‌سازی</title>
+  <link rel="icon" href="/cpp.png">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.mjs" type="module"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-width">
+      <img src="/cpp.png" alt="" width="34" height="38">
+      <span data-message="course">مبانی برنامه‌سازی</span>
+      <button type="button" id="language" class="secondary" data-message="switchLanguage" lang="en" aria-label="Switch to English">English</button>
+      <button type="button" id="refresh" class="secondary" data-message="refresh">به‌روزرسانی فهرست</button>
+      <button type="button" id="stop" class="secondary" data-message="stop">بستن ابزار</button>
+    </div>
+  </header>
+  <main class="site-width">
+    <div class="intro">
+      <h1 data-message="publisher">آماده‌سازی و انتشار جلسه</h1>
+      <p data-message="intro">اطلاعات و فایل‌ها را وارد کن، موارد ناقص را برطرف کن و نسخهٔ آماده را برای سایت بفرست.</p>
+    </div>
+    <p id="message" role="status" aria-live="polite" class="message" data-message="loading">در حال دریافت فهرست جلسه‌ها…</p>
+    <div class="layout" id="layout" hidden>
+      <div>
+        <fieldset id="editor">
+          <section class="card" aria-labelledby="session-title">
+            <div class="section-heading">
+              <h2 id="session-title" data-message="sessionDetails">اطلاعات جلسه</h2>
+              <output id="slug" dir="ltr"></output>
+            </div>
+            <div id="session-picker"></div>
+            <div id="metadata"></div>
+            <div id="session-name"></div>
+          </section>
+          <section class="card" aria-labelledby="materials-title">
+            <div class="section-heading">
+              <h2 id="materials-title" data-message="resources">منابع جلسه</h2>
+              <a id="release-link" href="#" target="_blank" rel="noopener noreferrer" data-message="openRelease">باز کردن Release ↗</a>
+            </div>
+            <p class="muted" data-message="resourceIntro">منابع موردنظر را انتخاب کن. برای هر PDF می‌توانی فایل را با نام استاندارد دریافت کنی یا نسخهٔ موجود در Release را انتخاب کنی.</p>
+            <div id="resources"></div>
+          </section>
+        </fieldset>
+        <section class="card review" id="review" aria-labelledby="review-title" hidden>
+          <h2 id="review-title" data-message="reviewTitle">نسخهٔ آمادهٔ انتشار</h2>
+          <div id="review-content"></div>
+        </section>
+      </div>
+      <aside class="card checklist" aria-labelledby="check-title">
+        <div class="section-heading">
+          <h2 id="check-title" data-message="checklist">چک‌لیست جلسه</h2>
+          <output id="check-count"></output>
+        </div>
+        <ul id="checks" class="checks"></ul>
+        <div class="actions">
+          <button type="button" class="primary" id="prepare" data-message="prepare">بررسی و آماده‌سازی</button>
+          <button type="button" class="secondary" id="refresh-assets" data-message="refreshAssets">بررسی فایل‌های Release</button>
+        </div>
+        <p class="muted saved" data-message="draftSaved">پیش‌نویس در همین مرورگر ذخیره می‌شود.</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

@@ -115,6 +115,12 @@ Artifact upload and deployment require `main`, a non-PR event and `PAGES_DEPLOY_
 
 After editing the canonical roster, run `node scripts/update-team-readme.mjs` and review the result. CI runs `node scripts/update-team-readme.mjs --check`, which reports drift without writing. Keep these commands and the markers in sync when changing the documentation format.
 
+## Session Publisher
+
+The local Session Publisher prepares session pages and updates the registry from a bilingual form. Start it with `Start-Session-Publisher.cmd` on Windows or `npm run session:prepare` from the repository root. The form opens on `http://127.0.0.1:4179/`.
+
+The released PDF files are uploaded in GitHub. The form verifies them, validates the course content, builds a preview, and publishes the reviewed session files from a separate checkout of `main`. Use the [English guide](session-publisher.md) or the [Persian guide](session-publisher.fa.md) for the walkthrough.
+
 ## Release preparation and publication
 
 Use this sequence only with the required code-review and material-publication authorization:
