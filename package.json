@@ -4,7 +4,7 @@
   "description": "Course materials and programming assignments for Basics of Programming (C++) — Academic Year 1405–1406, Shahid Beheshti University.",
   "private": true,
   "scripts": {
-    "session:prepare": "node scripts/session-publisher/server.mjs --open",
+    "session:prepare": "node Start-Session-Publisher.mjs",
     "docs:dev": "node scripts/local-site.mjs dev",
     "docs:build": "vitepress build",
     "docs:preview": "vitepress preview",

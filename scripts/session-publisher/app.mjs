@@ -7,6 +7,7 @@ const storageKey = 'sbu-session-publisher-1405'
 const preferenceKey = storageKey + '-language'
 const blankPair = () => ({ fa: '', en: '' })
 const picked = new Map()
+const pendingFiles = new Map()
 const markdownDownloads = []
 let uiLanguage = readLanguage()
 let state
@@ -18,7 +19,7 @@ let notice = { content: msg('loading'), error: false }
 let busy = false
 
 function readLanguage() {
-  try { return localStorage.getItem(preferenceKey) === 'en' ? 'en' : 'fa' } catch { return 'fa' }
+  try { return localStorage.getItem(preferenceKey) === 'fa' ? 'fa' : 'en' } catch { return 'en' }
 }
 const t = (key, values) => translate(uiLanguage, msg(key, values))
 const withLanguage = (key, lang) => t(key, { language: msg(lang) })
@@ -80,12 +81,17 @@ async function api(path, value) {
   }
   return parsed
 }
+function updateActionButtons() {
+  const unavailable = busy || pendingFiles.size > 0
+  get('prepare').disabled = unavailable
+  const publish = get('publish')
+  if (publish) publish.disabled = unavailable
+}
 function setBusy(value) {
   busy = value
-  for (const id of ['editor', 'language', 'refresh', 'stop', 'prepare', 'refresh-assets', 'publish']) {
-    const control = get(id)
-    if (control) control.disabled = value
-  }
+  document.body.classList.toggle('working', value)
+  for (const id of ['editor', 'language', 'refresh', 'stop', 'refresh-assets']) get(id).disabled = value
+  updateActionButtons()
 }
 async function action(label, work) {
   if (busy) return
@@ -222,12 +228,26 @@ function modeField(item, source, existing) {
   select.addEventListener('change', () => { source.mode = select.value; change(); renderResources() })
   return field(t('writeMethod'), select)
 }
-function chooseFile(label, accepted, onChange) {
+function chooseFile(slot, label, accepted, onChange) {
   const input = element('input', { type: 'file', accept: accepted })
   input.addEventListener('change', async () => {
     const file = input.files[0]
     if (!file) return
-    try { await onChange(file) } catch (error) { input.value = ''; message(errorMessage(error), true) }
+    const token = Symbol()
+    pendingFiles.set(slot, token)
+    updateActionButtons()
+    const isCurrent = () => pendingFiles.get(slot) === token
+    try {
+      await onChange(file, isCurrent)
+    } catch (error) {
+      if (isCurrent()) message(errorMessage(error), true)
+    } finally {
+      if (isCurrent()) {
+        pendingFiles.delete(slot)
+        input.value = ''
+        updateActionButtons()
+      }
+    }
   })
   return field(label, input)
 }
@@ -290,6 +310,8 @@ function renderPicker() {
   select.addEventListener('change', () => {
     draft = resume(saved(select.value || 'new'), sessionBySlug(select.value))
     picked.clear()
+    pendingFiles.clear()
+    updateActionButtons()
     syncSlug()
     renderSessionName()
     renderMetadata()
@@ -319,9 +341,8 @@ function pdfIssue(key, lang, asset) {
   if (asset.sha256 && released?.digest && released.digest !== asset.sha256) return msg('pdfNameConflict')
   return ''
 }
-async function choosePdf(file, key, lang) {
+async function choosePdf(file, key, lang, isCurrent) {
   if (!slugReady()) throw new PublisherError('pdfNeedsSlug')
-  const activeDraft = draft
   const activeSlug = draft.slug
   if (file.size <= 1000 || (await file.slice(0, 5).text()) !== '%PDF-' ||
       !(await file.slice(Math.max(0, file.size - 1024)).text()).includes('%%EOF')) {
@@ -329,7 +350,8 @@ async function choosePdf(file, key, lang) {
   }
   const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))]
     .map(item => item.toString(16).padStart(2, '0')).join('')
-  if (activeDraft !== draft || activeSlug !== draft.slug) throw new PublisherError('pdfContextChanged')
+  if (!isCurrent()) return
+  if (activeSlug !== draft.slug) throw new PublisherError('pdfContextChanged')
   const old = draft.resources[key].assets[lang]
   const same = old?.sha256 === digest
   const chosen = { sha256: digest, original: file.name, customName: Boolean(same && old.customName) }
@@ -358,18 +380,22 @@ function pdfEditor(item) {
     selection.append(element('option', { value: '' }, [t(old ? 'keepPdf' : 'noPdf')]))
     for (const asset of options) selection.append(element('option', { value: asset.file }, [asset.file]))
     const chosen = source.assets[lang]
-    selection.value = !chosen?.sha256 && options.some(asset => asset.file === chosen?.file) ? chosen.file : ''
-    selection.addEventListener('change', () => {
-      if (selection.value) source.assets[lang] = { file: selection.value }
+    const slot = item.key + ':' + lang
+    function selectRelease(file) {
+      if (file) source.assets[lang] = { file }
       else delete source.assets[lang]
-      picked.delete(item.key + ':' + lang)
+      picked.delete(slot)
+      pendingFiles.delete(slot)
+      updateActionButtons()
       change()
       renderResources()
-    })
+    }
+    selection.value = !chosen?.sha256 && options.some(asset => asset.file === chosen?.file) ? chosen.file : ''
+    selection.addEventListener('change', () => selectRelease(selection.value))
     box.append(field(t('releaseFile'), selection),
-      chooseFile(t('choosePdf'), '.pdf,application/pdf', file => choosePdf(file, item.key, lang)))
+      chooseFile(slot, t('choosePdf'), '.pdf,application/pdf', (file, isCurrent) => choosePdf(file, item.key, lang, isCurrent)))
     if (chosen?.sha256) {
-      const record = picked.get(item.key + ':' + lang)
+      const record = picked.get(slot)
       const suggestion = chosen.suggested ?? chosen.file
       const download = element('button', { type: 'button', class: 'secondary' }, [t('downloadPdf')])
       const issue = () => pdfIssue(item.key, lang, chosen)
@@ -384,8 +410,13 @@ function pdfEditor(item) {
           change()
         }
       }))
-      if (record?.sha256 === chosen.sha256) box.append(download)
+      const clear = element('button', { type: 'button', class: 'secondary' }, [t('clearPdf')])
+      clear.addEventListener('click', () => selectRelease(''))
+      const actions = element('div', { class: 'inline-actions' })
+      if (record?.sha256 === chosen.sha256) actions.append(download)
       else if (!releasedAsset(chosen.file)) box.append(element('p', { class: 'muted name-hint' }, [t('selectPdfAgain')]))
+      actions.append(clear)
+      box.append(actions)
     } else {
       const name = current?.file || (slugReady() ? suggestPdf(item.key, lang) : '')
       if (name) box.append(element('p', { class: 'muted name-hint' }, [
@@ -405,12 +436,15 @@ function markdownEditor(item, source) {
   for (const lang of columnOrder()) {
     const box = element('div', { class: 'lang-panel', 'data-locale': lang }, [element('strong', {}, [t(lang)])])
     const name = () => source.markdownNames?.[lang] ?? suggested
-    const ready = () => slugReady() && resourceReady(item, source, [lang])
+    const needsSlug = Boolean(item.questions && source.mode !== 'files')
     const download = element('button', { type: 'button', class: 'secondary' }, [t('downloadMarkdown')])
-    const hint = element('p', { class: 'muted name-hint' }, [t('markdownReadyHint')])
+    const hint = element('p', { class: 'muted name-hint' })
     const update = () => {
-      download.disabled = !ready() || !isMarkdownName(name())
-      hint.hidden = ready()
+      const issue = !resourceReady(item, source, [lang]) ? 'markdownReadyHint'
+        : needsSlug && !slugReady() ? 'markdownSlugHint' : ''
+      download.disabled = Boolean(issue) || !isMarkdownName(name())
+      hint.hidden = !issue
+      hint.textContent = issue ? t(issue) : ''
     }
     const questionsPath = (lang === 'fa' ? '/fa' : '') + '/sessions/' + draft.slug + '/' + item.questions
     download.addEventListener('click', () => {
@@ -450,16 +484,33 @@ function textResourceEditor(item, existing) {
     for (const lang of columnOrder()) {
       if (source.mode === 'files') {
         const control = element('div')
-        control.append(chooseFile(withLanguage('chooseMarkdown', lang), '.md,.markdown,text/markdown,text/plain', async file => {
-          if (file.size > 400_000) throw new PublisherError('markdownTooLarge')
-          const activeDraft = draft
-          const content = await file.text()
-          if (draft !== activeDraft) return
-          source.files[lang] = content
-          change()
-          renderResources()
-        }))
-        if (source.files[lang]) control.append(element('small', { class: 'muted' }, [t('markdownImported')]))
+        const slot = item.key + ':' + lang
+        control.append(chooseFile(slot, withLanguage('chooseMarkdown', lang), '.md,.markdown,text/markdown,text/plain',
+          async (file, isCurrent) => {
+            if (file.size > 400_000) throw new PublisherError('markdownTooLarge')
+            const content = await file.text()
+            if (!isCurrent() || source.mode !== 'files') return
+            source.files[lang] = content
+            source.importNames ??= {}
+            source.importNames[lang] = file.name
+            change()
+            renderResources()
+          }))
+        if (source.files[lang]) {
+          const uploaded = source.importNames?.[lang]
+          const label = element('small', { class: 'muted' }, [t('markdownImported')])
+          if (uploaded) label.append(' ', element('bdi', { class: 'filename' }, [uploaded]))
+          const clear = element('button', { type: 'button', class: 'secondary' }, [t('clearMarkdown')])
+          clear.addEventListener('click', () => {
+            pendingFiles.delete(slot)
+            updateActionButtons()
+            source.files[lang] = ''
+            if (source.importNames) delete source.importNames[lang]
+            change()
+            renderResources()
+          })
+          control.append(element('div', { class: 'inline-actions' }, [label, clear]))
+        }
         row.append(control)
       } else {
         row.append(valueField(withLanguage('noteText', lang), source.texts[lang], value => { source.texts[lang] = value }, { lang, multiline: true }))
@@ -588,7 +639,7 @@ function renderReview() {
   const host = get('review-content')
   review.hidden = !prepared && !deployment
   if (prepared) {
-    const button = element('button', { type: 'button', class: 'primary', id: 'publish', disabled: busy }, [t('publish')])
+    const button = element('button', { type: 'button', class: 'primary', id: 'publish', disabled: busy || pendingFiles.size > 0 }, [t('publish')])
     button.addEventListener('click', () => {
       if (!prepared || !window.confirm(t('confirmPublish', { title: prepared.title[uiLanguage] }))) return
       action('pushing', async () => {
@@ -677,6 +728,8 @@ async function loadState(keep) {
   state = await api('state')
   const entry = priorDraft?.existing ? sessionBySlug(priorDraft.slug) : undefined
   if (!keep) picked.clear()
+  pendingFiles.clear()
+  updateActionButtons()
   draft = priorDraft?.existing && !entry ? newDraft() : resume(priorDraft, entry)
   syncSlug()
   get('release-link').href = state.releasePage

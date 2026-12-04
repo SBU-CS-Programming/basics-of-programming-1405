@@ -2,8 +2,8 @@
 
 The Session Publisher is a local form for preparing both language versions of a Basics of Programming session and publishing it to the course site.
 
-1. Double-click `Start-Session-Publisher.cmd` in the repository folder. The launcher needs Git and Node.js 24 or later. It installs the project dependencies with npm on the first run if needed.
-2. Use **English** in the header to switch to English. Use **فارسی** to switch back. The browser remembers your language and each session draft.
+1. Install Git and Node.js 24 or later. From the repository folder, run `node Start-Session-Publisher.mjs` on Windows, macOS, or Linux. You can also double-click `Start-Session-Publisher.cmd` on Windows, double-click `Start-Session-Publisher.command` on macOS, or run `./Start-Session-Publisher.sh` on Linux. The launcher installs the project dependencies with npm if needed.
+2. The form opens in English by default. Use **فارسی** in the header to switch to Persian. The browser remembers your language and each session draft.
 3. Choose **New session** or select a published session. Fill in the Persian and English content requested by the checklist. The English title suggests a session slug such as `s03-cpp-syntax`. You can edit it before the first publication. Keep the next session number at the beginning and use lowercase English letters, numbers and hyphens.
 4. Select only the resources you plan to publish. For a PDF, select an existing file from the Release or choose a file from your computer. For workshops, weekly exercises and notes, write in the form or choose an existing Markdown file for each language. Confirm public release if you include new or edited solutions.
 5. Click **Check and prepare**. Review the checklist and the list of files ready to publish. Click **Publish to site**, confirm, and follow the GitHub Pages status in the form. Publishing uses your Git access to the course repository.

@@ -117,7 +117,7 @@ After editing the canonical roster, run `node scripts/update-team-readme.mjs` an
 
 ## Session Publisher
 
-The local Session Publisher prepares session pages and updates the registry from a bilingual form. Start it with `Start-Session-Publisher.cmd` on Windows or `npm run session:prepare` from the repository root. The form opens on `http://127.0.0.1:4179/`.
+The local Session Publisher prepares session pages and updates the registry from a bilingual form. From the repository root, start it with `node Start-Session-Publisher.mjs` or `npm run session:prepare`. A Windows launcher, a macOS launcher, and a Linux shell script run the same entry point. The form opens on `http://127.0.0.1:4179/`.
 
 The released PDF files are uploaded in GitHub. The form verifies them, validates the course content, builds a preview, and publishes the reviewed session files from a separate checkout of `main`. Use the [English guide](session-publisher.md) or the [Persian guide](session-publisher.fa.md) for the walkthrough.
 

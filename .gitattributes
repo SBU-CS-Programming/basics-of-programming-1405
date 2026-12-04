@@ -1,0 +1,2 @@
+Start-Session-Publisher.sh text eol=lf
+Start-Session-Publisher.command text eol=lf

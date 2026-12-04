@@ -41,7 +41,23 @@ The long-term vision is to maintain a reliable learning resource that can evolve
 
 ## For contributors
 
-Use the local Session Publisher to add or update course sessions. [English guide](docs/session-publisher.md) · [راهنمای فارسی](docs/session-publisher.fa.md)
+### Session Publisher
+
+Use the local Session Publisher to add or update course sessions from a bilingual form. It checks the files, prepares the site pages, and shows what will be published. Install Git and Node.js 24 or later, then run this command from the cloned repository.
+
+```sh
+node Start-Session-Publisher.mjs
+```
+
+The form opens in English by default. GitHub Release is where you upload new PDFs. Use the form to check the release files and publish the session.
+
+- **Windows** · Double-click [Start-Session-Publisher.cmd](Start-Session-Publisher.cmd).
+- **macOS** · Double-click [Start-Session-Publisher.command](Start-Session-Publisher.command).
+- **Linux** · Run [`./Start-Session-Publisher.sh`](Start-Session-Publisher.sh) from the repository folder.
+
+[English publishing guide](docs/session-publisher.md) · [راهنمای فارسی انتشار](docs/session-publisher.fa.md)
+
+### Develop the course site
 
 Requires Node.js 24 and npm.
 

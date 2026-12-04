@@ -21,6 +21,20 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Check Session Publisher
+        run: |
+          node --test scripts/session-publisher/content.test.mjs
+          ./Start-Session-Publisher.sh --no-open > "$RUNNER_TEMP/session-publisher.log" 2>&1 &
+          publisher_pid=$!
+          trap 'kill "$publisher_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 --max-time 3 \
+            http://127.0.0.1:4179/ -o "$RUNNER_TEMP/session-publisher.html" \
+            || { cat "$RUNNER_TEMP/session-publisher.log"; exit 1; }
+          grep -Fq '<html lang="en" dir="ltr">' "$RUNNER_TEMP/session-publisher.html"
+          curl -fsS -H 'Origin: http://127.0.0.1:4179' -H 'Content-Type: application/json' \
+            --data '{}' http://127.0.0.1:4179/api/stop > /dev/null
+          wait "$publisher_pid"
+          trap - EXIT
       - run: npm run docs:typecheck
       - run: node scripts/check-course.mjs
       - run: node scripts/update-team-readme.mjs --check

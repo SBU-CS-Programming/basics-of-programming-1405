@@ -225,15 +225,20 @@ export async function startPublisher({ port = 4179, open = false } = {}) {
           await writeFile(target, contents, 'utf8')
         }
         await symlink(join(repoDir, 'node_modules'), join(candidate.dir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
+        let validation = 'siteStructure'
         try {
           await command(process.execPath, ['scripts/check-course.mjs', '--production'], candidate.dir)
           add('siteStructure', msg('siteStructureOk'), true)
+          validation = 'siteTypecheck'
+          await command(process.execPath, ['node_modules/typescript/bin/tsc', '--project', 'tsconfig.json'], candidate.dir)
+          add('siteTypecheck', msg('siteTypecheckOk'), true)
+          validation = 'siteBuild'
           await command(process.execPath, ['node_modules/vitepress/bin/vitepress.js', 'build'], candidate.dir, {
             ...process.env, COURSE_RELEASE_PDFS: '0', COURSE_LOCAL_PDFS: '0'
           })
           add('siteBuild', msg('siteBuildOk'), true)
         } catch (error) {
-          add('siteBuild', errorMessage(error), false)
+          add(validation, errorMessage(error), false)
           return { checks }
         }
         await git(candidate.dir, 'add', '--', ...files.keys())
@@ -354,21 +359,36 @@ export async function startPublisher({ port = 4179, open = false } = {}) {
   return { address, close }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+export async function launchPublisher({ open = true } = {}) {
+  let publisher
   try {
-    const publisher = await startPublisher({ open: process.argv.includes('--open') })
-    console.log('Session Publisher: ' + publisher.address)
-    process.once('SIGINT', () => publisher.close().catch(error => console.error(error.message)))
+    publisher = await startPublisher({ open })
   } catch (error) {
-    const active = error.code === 'EADDRINUSE' && process.argv.includes('--open')
-      ? await fetch(appAddress, { signal: AbortSignal.timeout(1500) }).catch(() => null)
-      : null
+    if (error.code !== 'EADDRINUSE') throw error
+    const active = await fetch(appAddress, { signal: AbortSignal.timeout(1500) }).catch(() => null)
     await active?.body?.cancel().catch(() => {})
-    if (active?.ok && active.headers.get('X-Session-Publisher') === appIdentifier) {
-      openBrowser(appAddress)
-    } else {
+    if (!active?.ok || active.headers.get('X-Session-Publisher') !== appIdentifier) throw error
+    if (open) openBrowser(appAddress)
+    console.log('Session Publisher is already running at ' + appAddress)
+    return
+  }
+
+  console.log('Session Publisher: ' + publisher.address)
+  function stop() {
+    publisher.close().catch(error => {
       console.error(error.message)
       process.exitCode = 1
-    }
+    })
+  }
+  process.once('SIGINT', stop)
+  process.once('SIGTERM', stop)
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    await launchPublisher({ open: process.argv.includes('--open') })
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
   }
 }

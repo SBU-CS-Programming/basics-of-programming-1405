@@ -156,7 +156,8 @@ export function updateRegistry(src, sessions, next) {
   const additions = []
   for (const key of ['title', 'summary', 'materials', 'notes', 'status']) {
     if (isDeepStrictEqual(previous[key], next[key])) continue
-    const property = entry.properties.find(prop => ts.isPropertyAssignment(prop) && prop.name.getText(ast) === key)
+    const property = entry.properties.find(prop => ts.isPropertyAssignment(prop)
+      && (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) && prop.name.text === key)
     if (property) edits.push({ start: property.initializer.getStart(ast), end: property.initializer.end, value: printable(next[key], '    ') })
     else additions.push(key + ': ' + printable(next[key], '    '))
   }
