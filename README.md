@@ -49,7 +49,7 @@ Use the local Session Publisher to add or update course sessions from a bilingua
 node Start-Session-Publisher.mjs
 ```
 
-The form opens in English by default. GitHub Release is where you upload new PDFs. Use the form to check the release files and publish the session.
+The form opens in English by default. All eight session resources accept PDFs. Workshop and weekly questions and solutions and session notes can also show Markdown or both formats on one page. Upload PDFs to the annual GitHub Release, then use the form to check and publish the session.
 
 - **Windows** · Double-click [Start-Session-Publisher.cmd](Start-Session-Publisher.cmd).
 - **macOS** · Double-click [Start-Session-Publisher.command](Start-Session-Publisher.command).

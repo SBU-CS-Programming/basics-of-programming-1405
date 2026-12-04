@@ -4,6 +4,18 @@ import { msg, translate } from './messages.mjs'
 const sessionHeader = '<CourseSessionHeader />'
 const sessionMaterials = '<CourseSessionMaterials hide-unavailable />'
 const pdfResource = '<CoursePdfResource />'
+const trailingReader = /(?:^|\r?\n)<CoursePdfResource \/>[ \t]*(?:\r?\n)*$/
+
+export function withPdfReader(page, enabled) {
+  if (trailingReader.test(page)) {
+    return enabled ? page : page.replace(trailingReader, '').trimEnd() + '\n'
+  }
+  return enabled ? page.trimEnd() + '\n\n' + pdfResource + '\n' : page
+}
+
+function questionPageLink(lang, path) {
+  return path ? (lang === 'fa' ? '[صفحهٔ پرسش‌ها](' : '[Questions page](') + path + ')' : ''
+}
 
 export function text(value) {
   return typeof value === 'string' ? value.replace(/\r\n?/g, '\n').trim() : ''
@@ -44,16 +56,16 @@ export function overviewText(locale, summary, overview) {
     '## ' + (fa ? 'منابع' : 'Materials') + ' {#materials}', sessionMaterials
   ].join('\n\n') + '\n'
 }
-export function pdfText(lang, title, material) {
+export function pdfText(lang, title, material, questionsPath) {
   const label = translate(lang, msg(material.key))
   const description = lang === 'fa'
     ? 'برای مرور محتوای جلسهٔ «' + inline(title) + '»، فایل ' + label + ' این جلسه را باز کنید.'
     : 'Open the ' + label.toLowerCase() + ' for “' + inline(title) + '” to review the material for this session.'
-  return [sessionHeader, description, pdfResource].join('\n\n') + '\n'
+  return [sessionHeader, description, questionPageLink(lang, questionsPath), pdfResource].filter(Boolean).join('\n\n') + '\n'
 }
 export function resourceText(lang, material, source, questionsPath) {
   if (source.mode === 'files') {
-    const file = text(source.files[lang]).replace(/^<CourseSessionHeader\s*\/>\s*/, '')
+    const file = withPdfReader(text(source.files[lang]), false).replace(/^<CourseSessionHeader\s*\/>\s*/, '')
     return sessionHeader + '\n\n' + markdown(file, true) + '\n'
   }
   if (material.kind === 'notes') return sessionHeader + '\n\n' + markdown(source.texts[lang], true) + '\n'
@@ -61,9 +73,7 @@ export function resourceText(lang, material, source, questionsPath) {
   const intro = material.questions
     ? (fa ? 'پاسخ‌های زیر را پس از حل پرسش‌ها مرور کنید.' : 'Review these worked solutions after attempting the questions.')
     : (fa ? 'پرسش‌های زیر را حل کنید و نتیجه را با نمونه‌های هر سؤال بسنجید.' : 'Work through the questions and check your results using the examples.')
-  const sourceLink = material.questions
-    ? (fa ? '[صفحهٔ پرسش‌ها](' : '[Questions page](') + questionsPath + ')'
-    : ''
+  const sourceLink = material.questions ? questionPageLink(lang, questionsPath) : ''
   const title = material.questions ? (fa ? 'پاسخ‌های تشریحی' : 'Worked solutions') : (fa ? 'پرسش‌ها' : 'Questions')
   const review = fa ? 'نمونه‌ها و حالت‌های مرزی را بررسی کنید.' : 'Review the examples and any boundary cases.'
   const questionText = source.items.map((item, i) => {

@@ -59,7 +59,9 @@ The reader dynamically imports PDF.js and bundles its worker with Vite. Canvas r
 
 PDF.js assets are served from the site rather than a viewer CDN. Keep the worker/API versions aligned and distribute the full PDF.js license together with CMap/font/decoder notices. A dependency update must verify text-layer CSS compatibility, rendering, selection, errors, downloads, fullscreen and rapid resource changes.
 
-PDF material keys are `presentation`, `instructor` and `cheat-sheet`. Their optional language records have the shape `{ en: { file, release? }, fa: { file, release? } }`. Omit an unavailable translation. `file` is a versioned basename; `release` is the exact verified HTTPS asset URL in this repository's `course-materials-1405` Release. Follow the checker’s annual filename convention: `cpp-1405-1406-<session-slug>-<material-key>-<en|fa>[-experimental]-v<number>.pdf`.
+All eight resource keys accept PDFs. The PDF-only categories `presentation`, `instructor` and `cheat-sheet` store language records directly as `{ en: { file, release? }, fa: { file, release? } }`. Workshop and weekly questions and solutions store their values in `materials`. Session notes use the top-level `notes` field. These five resources accept `true` for Markdown, `{ pdf: languageRecords }` for PDF, or `{ pdf: languageRecords, markdown: true }` for both. For a PDF-only page, use a short description and the shared reader. Place `<CoursePdfResource />` after the Markdown body for combined pages.
+
+Supply each available language only. Use the versioned basename in `file` and the exact verified asset URL from the `course-materials-1405` Release in `release`. The filename pattern is `cpp-1405-1406-<session-slug>-<resource-key>-<en|fa>[-experimental]-v<number>.pdf`.
 
 Download links use the configured `release` URLs. For the PDF.js reader, the publishing build downloads the approved PDFs into `materials/release/` in the Pages artifact so the browser can read them from the site origin. Keep PDF binaries out of the Git tree and `public/`. Missing Release URLs produce unavailable-resource messages.
 

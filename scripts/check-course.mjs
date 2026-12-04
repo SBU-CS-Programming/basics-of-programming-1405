@@ -13,7 +13,7 @@ const course = await import(courseUrl)
 const md = await createMarkdownRenderer(fileURLToPath(root))
 /** @type {Map<string, { level: string, title: string, id: string | null }[]>} */
 const structures = new Map()
-const { courseSessions, coursePath, sessionNumber, sessionPage, sessionResources, materialTypes, courseRepository } = course
+const { courseSessions, coursePath, sessionNumber, sessionPage, sessionResources, materialTypes, resourceTypes, sessionResourceValue, sessionResourceContent, courseRepository } = course
 /** @type {import('../.vitepress/course').CourseLanguage[]} */
 const courseLanguages = ['en', 'fa']
 // Both renderers and the README generator share these localized roster records.
@@ -68,34 +68,49 @@ for (const [index, session] of courseSessions.entries()) {
   assert.equal(sessionNumber(session), String(index + 1).padStart(2, '0'))
   assert(['illustrative', 'approved'].includes(session.status), `Invalid status for ${session.path}`)
   if (production) assert.equal(session.status, 'approved', `Approve the session before publication: ${session.path}`)
-  for (const [key, value] of Object.entries(session.materials)) {
-    const type = materialTypes.find(item => item.key === key)
-    assert(type, `Unknown material category: ${key}`)
-    assert.equal(typeof value, type.format === 'pdf' ? 'object' : 'boolean', `Wrong format for ${key}`)
+  for (const key of Object.keys(session.materials)) {
+    assert(materialTypes.some(type => type.key === key), `Unknown material category: ${key}`)
+  }
+  for (const type of resourceTypes) {
+    const { key } = type
+    const value = sessionResourceValue(session, key)
+    if (value === undefined) continue
+    const object = value !== null && typeof value === 'object' && !Array.isArray(value)
     if (type.format === 'pdf') {
-      assert(typeof value === 'object' && value !== null, `Expected PDF language records for ${key}`)
-      const languages = Object.keys(value)
-      assert(languages.length && languages.every(language => ['en', 'fa'].includes(language)), 'Declare only supplied PDF language records')
-      for (const language of courseLanguages) {
-        /** @type {import('../.vitepress/course').PdfAsset | undefined} */
-        const asset = value[language]
-        if (!asset) continue
-        const slug = session.path.split('/').at(-1)
-        assert.match(asset.file, new RegExp(`^cpp-1405-1406-${slug}-${key}-${language}(?:-experimental)?-v\\d+\\.pdf$`), 'Use a language-specific versioned filename')
-        assert(!filenames.has(asset.file), `Duplicate PDF filename: ${asset.file}`)
-        filenames.add(asset.file)
-        if (local) {
-          const bytes = await readFile(new URL(`.vitepress/local-materials/${asset.file}`, root))
-          assert(bytes.length > 1000 && bytes.subarray(0, 5).toString() === '%PDF-', `Missing or invalid local PDF: ${asset.file}`)
-          assert(bytes.subarray(-1024).toString().includes('%%EOF'), `Truncated PDF: ${asset.file}`)
-          localPdfs.add(asset.file)
-        }
-        if (asset.release) {
-          assert.equal(asset.release, `${courseRepository}/releases/download/course-materials-1405/${asset.file}`, 'Use the exact annual-release asset URL')
-          pdfs.add(asset.release)
-        } else missingReleases.push(asset.file)
-        if (manifest) console.log(`${asset.file}\n  Planned upload destination (unverified): ${courseRepository}/releases/download/course-materials-1405/${asset.file}`)
+      assert(object, `Expected PDF language records for ${key}`)
+    } else {
+      assert(typeof value === 'boolean' || object, `Expected Markdown or a PDF record for ${key}`)
+      if (object) {
+        assert('pdf' in value && Object.hasOwn(value, 'pdf') && Object.keys(value).every(field => ['pdf', 'markdown'].includes(field)),
+          `Use a pdf record and an optional markdown flag for ${key}`)
+        assert(!('markdown' in value) || value.markdown === true, `Set markdown to true for both formats in ${key}`)
+        assert(value.pdf !== null && typeof value.pdf === 'object' && !Array.isArray(value.pdf), `Invalid PDF language records for ${key}`)
       }
+    }
+    const pdf = sessionResourceContent(session, key).pdf
+    if (!pdf) continue
+    const languages = Object.keys(pdf)
+    assert(languages.length && languages.every(language => ['en', 'fa'].includes(language)), 'Declare only supplied PDF language records')
+    for (const language of courseLanguages) {
+      if (!Object.hasOwn(pdf, language)) continue
+      /** @type {import('../.vitepress/course').PdfAsset | undefined} */
+      const asset = pdf[language]
+      assert(asset && typeof asset.file === 'string', 'Each PDF language needs a filename')
+      const slug = session.path.split('/').at(-1)
+      assert.match(asset.file, new RegExp(`^cpp-1405-1406-${slug}-${key}-${language}(?:-experimental)?-v\\d+\\.pdf$`), 'Use a language-specific versioned filename')
+      assert(!filenames.has(asset.file), `Duplicate PDF filename: ${asset.file}`)
+      filenames.add(asset.file)
+      if (local) {
+        const bytes = await readFile(new URL(`.vitepress/local-materials/${asset.file}`, root))
+        assert(bytes.length > 1000 && bytes.subarray(0, 5).toString() === '%PDF-', `Missing or invalid local PDF: ${asset.file}`)
+        assert(bytes.subarray(-1024).toString().includes('%%EOF'), `Truncated PDF: ${asset.file}`)
+        localPdfs.add(asset.file)
+      }
+      if (asset.release) {
+        assert.equal(asset.release, `${courseRepository}/releases/download/course-materials-1405/${asset.file}`, 'Use the exact annual-release asset URL')
+        pdfs.add(asset.release)
+      } else missingReleases.push(asset.file)
+      if (manifest) console.log(`${asset.file}\n  Planned upload destination (unverified): ${courseRepository}/releases/download/course-materials-1405/${asset.file}`)
     }
   }
   for (const language of courseLanguages) {
@@ -112,8 +127,12 @@ for (const [index, session] of courseSessions.entries()) {
       assert.equal(context?.language, language, `Incorrect locale for ${file}`)
       const markdown = await readFile(new URL(file, root), 'utf8')
       assert(markdown.includes('<CourseSessionHeader />'), `Missing shared header in ${file}`)
-      if (context.resource?.format === 'pdf') {
-        assert(markdown.includes('<CoursePdfResource />'), `Missing PDF reader in ${file}`)
+      const readers = markdown.match(/^<CoursePdfResource \/>[ \t]*$/gm) || []
+      assert.equal(readers.length, context.resource?.hasPdf ? 1 : 0, `Use the shared PDF reader for a resource with a PDF: ${file}`)
+      if (context.resource?.hasPdf && context.resource.hasMarkdown) {
+        assert(markdown.trimEnd().endsWith('<CoursePdfResource />'), `Place the PDF reader after the Markdown body: ${file}`)
+      }
+      if (context.resource?.hasPdf && !context.resource.hasMarkdown) {
         assert(!/\]\([^)]*\.pdf\)|<object|<iframe/.test(markdown), `Keep PDF URLs and viewer markup in the shared component: ${file}`)
       }
       assert(!/^title:|^prev:|^next:/m.test(markdown), `Use the shared title and omit bottom-pager frontmatter in ${file}`)
@@ -127,7 +146,7 @@ for (const [index, session] of courseSessions.entries()) {
         assert.deepEqual(headings.map(heading => [heading.level, heading.title]),
           (fa ? ['مفاهیم اصلی', 'پس از مطالعه', 'منابع'] : ['Main concepts', 'After studying', 'Materials']).map(title => ['h2', title]),
           `Overview sections must follow the shared template: ${file}`)
-      } else if (context.resource.format === 'pdf') {
+      } else if (!context.resource.hasMarkdown) {
         assert.equal(headings.length, 0, `The shared PDF component supplies reader/download headings: ${file}`)
       } else if (['workshop', 'workshop-solutions', 'weekly-questions', 'weekly-solutions'].includes(context.resource.key)) {
         const solutions = context.resource.key.endsWith('solutions')
@@ -144,7 +163,7 @@ for (const [index, session] of courseSessions.entries()) {
         })
       }
       assert(!/local website testing|local test edition|pending publication|بررسی محلی وب‌سایت/i.test(markdown), `Development notice in ${file}`)
-      const minimumLength = context.resource?.format === 'pdf' ? 60 : 100
+      const minimumLength = context.resource?.hasPdf && !context.resource.hasMarkdown ? 60 : 100
       assert(markdown.replace(/<[^>]*>/g, '').trim().length > minimumLength, `Missing readable content in ${file}`)
       markdownPages++
     }
@@ -155,9 +174,12 @@ for (const [file, headings] of structures) {
     structures.get(`fa/${file}`)?.map(heading => heading.level), `Locale heading hierarchy differs: ${file}`)
   if (file.endsWith('-solutions.md')) {
     const questionsFile = file.replace(/workshop-solutions\.md$/, 'workshop.md').replace(/weekly-solutions\.md$/, 'weekly-questions.md')
-    assert.deepEqual(headings.filter(heading => heading.level === 'h3').map(heading => heading.id),
-      structures.get(questionsFile)?.filter(heading => heading.level === 'h3').map(heading => heading.id),
-      `Questions and worked solutions must correspond: ${file}`)
+    assert(structures.has(questionsFile), `Publish the matching questions for ${file}`)
+    if (sessionPage(file)?.resource?.hasMarkdown && sessionPage(questionsFile)?.resource?.hasMarkdown) {
+      assert.deepEqual(headings.filter(heading => heading.level === 'h3').map(heading => heading.id),
+        structures.get(questionsFile)?.filter(heading => heading.level === 'h3').map(heading => heading.id),
+        `Questions and worked solutions must correspond: ${file}`)
+    }
   }
 }
 // A missing translation must not hide the available one or create a phantom download.

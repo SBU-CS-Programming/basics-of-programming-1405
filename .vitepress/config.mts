@@ -139,7 +139,7 @@ export default defineConfigWithTheme<DefaultTheme.Config & { localPdfPreview?: b
             const title = resource ? `${resource.label} — ${session.title[language]}` : session.title[language]
             src = src.replace('<CourseSessionHeader />', `# ${title} {#session-title}`)
             src = src.replace('<CourseSessionMaterials />', sessionResources(session, language, pdfMode).map(item => `- [${item.label}](${item.link})`).join('\n'))
-            if (resource?.format === 'pdf') {
+            if (resource?.hasPdf) {
               const downloads = sessionResources(session, language, pdfMode, localPdfFiles).find(item => item.key === resource.key)?.downloads || []
               const readerHeading = localPdfPreview || (releasePdfPreview && session.status === 'approved')
                 ? `## ${course.pdf.reader} {#pdf-reader}\n\n` : ''

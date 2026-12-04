@@ -29,6 +29,7 @@ const staticFiles = {
   '/app.mjs': ['app.mjs', 'text/javascript; charset=utf-8'],
   '/messages.mjs': ['messages.mjs', 'text/javascript; charset=utf-8'],
   '/naming.mjs': ['naming.mjs', 'text/javascript; charset=utf-8'],
+  '/formats.mjs': ['formats.mjs', 'text/javascript; charset=utf-8'],
   '/markdown.mjs': ['markdown.mjs', 'text/javascript; charset=utf-8'],
   '/cpp.png': ['../../public/brand/cpp-logo.png', 'image/png'],
   '/font.woff2': ['../../public/fonts/vazirmatn/Vazirmatn-Variable.woff2', 'font/woff2']
@@ -186,12 +187,15 @@ export async function startPublisher({ port = 4179, open = false } = {}) {
         if (candidate.base !== draft.base) {
           throw new PublisherError('draftStale')
         }
-        const currentFiles = new Set()
+        const currentFiles = new Map()
         if (slugPattern.test(draft.slug) && draft.existing) {
           for (const lang of languages) {
             for (const key of [undefined, ...materials.map(item => item.key)]) {
               const path = pagePath(draft.slug, lang, key)
-              if (await readFile(join(candidate.dir, path)).catch(() => null) !== null) currentFiles.add(path)
+              const contents = await readFile(join(candidate.dir, path), 'utf8').catch(error => {
+                if (error.code !== 'ENOENT') throw error
+              })
+              if (contents !== undefined) currentFiles.set(path, contents)
             }
           }
         }

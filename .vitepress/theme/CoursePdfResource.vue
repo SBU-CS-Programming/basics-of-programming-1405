@@ -31,7 +31,7 @@ const selectedLanguage = computed({
 </script>
 
 <template>
-  <section v-if="context && course && resource?.format === 'pdf'" class="course-pdf-resource">
+  <section v-if="context && course && resource?.hasPdf" class="course-pdf-resource">
     <template v-if="selected">
       <template v-if="viewerSrc">
         <h2 id="pdf-reader">{{ course.pdf.reader }}</h2>

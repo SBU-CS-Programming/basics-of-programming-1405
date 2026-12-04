@@ -31,7 +31,7 @@ The initial site has no published sessions. For a future approved session, add m
 1. Create English and Persian overview pages with the same stable slug and the heading structure below.
 2. Add its `courseSessions` entry with a path such as `/sessions/<slug>`, translated title/summary, approved publication status and declared resources. Array order determines session numbering. Keep test or unapproved pages unregistered.
 3. Keep `<CourseSessionHeader />` and `<CourseSessionMaterials />` in the overview. They supply shared titles, numbering and material links.
-4. Create declared resource pages beneath the session's directory in both languages. Set a Markdown material to `true` only when both pages exist; omit unsupplied resources.
+4. Create declared resource pages beneath the session's directory in both languages. Presentations, instructor slides and cheat sheets use PDF records. Workshop and weekly questions and solutions and session notes may use Markdown, PDF, or both. See the registry format in the [maintenance guide](docs/maintenance.md#pdfjs-and-production-metadata).
 5. Check both routes, headings, links and search results.
 
 | Resource | Page |
@@ -39,7 +39,7 @@ The initial site has no published sessions. For a future approved session, add m
 | Presentation, instructor material, cheat sheet | `presentation.md`, `instructor.md`, `cheat-sheet.md`, each using `<CoursePdfResource />`. |
 | Workshop questions and solutions | `workshop.md`, `workshop-solutions.md`. |
 | Weekly questions and solutions | `weekly-questions.md`, `weekly-solutions.md`. |
-| Optional reading notes | `notes.md`, enabled by `notes: true`. |
+| Optional reading notes | `notes.md`, declared in the session's `notes` field. |
 
 PDF pages reference authorized GitHub Release assets. Omit an unavailable translation instead of inventing a URL. Maintainers handle [Release preparation and URL verification](docs/maintenance.md#release-preparation-and-publication).
 
@@ -52,7 +52,8 @@ Start resource pages with `<CourseSessionHeader />` and a topic-specific introdu
 | Overview | H2 Main concepts / مفاهیم اصلی; H2 After studying / پس از مطالعه; H2 Materials / منابع. |
 | Questions | H2 Questions / پرسش‌ها; numbered H3 questions with stable `q1`, `q2`, … IDs; H2 Review and compare / بازبینی و مقایسه. |
 | Solutions | H2 Worked solutions / پاسخ‌های تشریحی; matching H3 question IDs; the same closing review section. |
-| PDF page | Introduction and shared resource component; it supplies reader/download headings or an availability message. |
+| PDF-only page | Introduction and shared resource component for the reader and downloads. |
+| Combined page | Markdown in the resource's usual structure, followed by `<CoursePdfResource />`. |
 
 Preserve existing anchors, useful authored content and working routes. Verify C++ examples with representative and boundary inputs; install a C++ compiler only when needed for that work. Do not invent schedules, grading policies, future sessions or instructor commitments.
 

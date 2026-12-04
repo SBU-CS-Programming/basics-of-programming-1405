@@ -3,13 +3,12 @@ import { readFile, mkdir, copyFile, readdir } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
-import { courseAssetLink, courseSessions, materialTypes, type PdfMaterial } from './course'
+import { courseAssetLink, courseSessions, resourceTypes, sessionResourceContent } from './course'
 
 export function localPdfFiles() {
-  const files = courseSessions.flatMap(session => materialTypes.flatMap(type => {
-    const value = session.materials[type.key]
-    return type.format === 'pdf' && value ? Object.values(value as PdfMaterial).map(asset => asset.file) : []
-  }))
+  const files = courseSessions.flatMap(session => resourceTypes.flatMap(({ key }) =>
+    Object.values(sessionResourceContent(session, key).pdf || {}).map(asset => asset.file)
+  ))
   if (files.some(file => !/^[a-z0-9][a-z0-9.-]*\.pdf$/.test(file)) || new Set(files).size !== files.length) {
     throw new Error('Local PDF metadata must contain unique PDF basenames without directory paths.')
   }

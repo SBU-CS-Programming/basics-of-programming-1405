@@ -1,6 +1,7 @@
 import { errorMessage, msg, PublisherError, translate } from './messages.mjs'
 import { isMarkdownName, languages, pagePath, pdfVersion, sessionPrefix, slugPattern, suggestedPdfName, suggestedSlug } from './naming.mjs'
-import { resourceReady, resourceText, text } from './markdown.mjs'
+import { resourceReady, resourceText, text, withPdfReader } from './markdown.mjs'
+import { changesSolution, draftFormat, includesMarkdown, includesPdf, publishedFormat, publishedMaterial, publishedPdf } from './formats.mjs'
 
 const get = id => document.getElementById(id)
 const storageKey = 'sbu-session-publisher-1405'
@@ -130,8 +131,9 @@ function clearSaved() {
 }
 const blankQuestion = () => ({ fa: { title: '', body: '' }, en: { title: '', body: '' } })
 function blankResource(item, previous) {
-  const selected = item.key === 'notes' ? previous?.notes : previous?.materials[item.key]
-  return { selected: Boolean(selected), mode: selected ? 'keep' : 'form', assets: {}, files: blankPair(),
+  const existing = publishedMaterial(previous, item.key)
+  const format = publishedFormat(item, existing)
+  return { selected: Boolean(existing), format, mode: existing && includesMarkdown(format) ? 'keep' : 'form', assets: {}, files: blankPair(),
     texts: blankPair(), items: [blankQuestion()] }
 }
 function sessionBySlug(slug) { return state.sessions.find(item => item.path === '/sessions/' + slug) }
@@ -146,20 +148,26 @@ const nextNumber = () => state.sessions.length + 1
 const suggestion = () => suggestedSlug(draft.title.en, nextNumber())
 const slugReady = () => slugPattern.test(draft.slug) && (draft.existing || draft.slug.startsWith(sessionPrefix(nextNumber())))
 
-function suggestPdf(key, lang, asset = {}) {
-  return suggestedPdfName({ slug: draft.slug, key, lang, assets: state.assets,
-    current: previous()?.materials[key]?.[lang]?.file, digest: asset.sha256, original: asset.original })
+const existingMaterial = item => publishedMaterial(previous(), item.key)
+const formatFor = (item, source) => draftFormat(item, source, existingMaterial(item))
+const existingPdf = (item, lang) => publishedPdf(item, existingMaterial(item))?.[lang]
+const pdfSlot = (item, lang) => 'pdf:' + item.key + ':' + lang
+
+function suggestPdf(item, lang, asset = {}) {
+  return suggestedPdfName({ slug: draft.slug, key: item.key, lang, assets: state.assets,
+    current: existingPdf(item, lang)?.file, digest: asset.sha256, original: asset.original })
 }
 function syncSlug() {
   if (draft.existing) return false
   const slug = draft.customSlug ?? suggestion()
   if (draft.slug === slug) return false
   draft.slug = slug
-  for (const item of state.materials.filter(item => item.kind === 'pdf')) {
+  draft.confirmSolutions = false
+  for (const item of state.materials) {
     for (const lang of languages) {
       const asset = draft.resources[item.key].assets[lang]
       if (!asset?.sha256) continue
-      asset.suggested = suggestPdf(item.key, lang, asset)
+      asset.suggested = suggestPdf(item, lang, asset)
       if (!asset.customName) asset.file = asset.suggested
     }
   }
@@ -175,6 +183,16 @@ function change() {
   save()
   renderChecklist()
   for (const update of markdownDownloads) update()
+}
+function resetSolutionConfirmation(item) {
+  if (!item.questions) return
+  draft.confirmSolutions = false
+  const checkbox = get('confirm-solutions')
+  if (checkbox) checkbox.checked = false
+}
+function resourceChanged(item) {
+  resetSolutionConfirmation(item)
+  change()
 }
 function field(label, input) {
   input.setAttribute('aria-label', label)
@@ -216,6 +234,19 @@ function nameEditor({ label, value, suggested, onChange, issue = () => '' }) {
     field(label, input), element('div', { class: 'inline-actions' }, [example, reset]), status
   ])
 }
+function formatField(item, source, format) {
+  const select = element('select')
+  for (const [value, label] of [['markdown', 'formatMarkdown'], ['pdf', 'formatPdf'], ['both', 'formatBoth']]) {
+    select.append(element('option', { value }, [t(label)]))
+  }
+  select.value = format
+  select.addEventListener('change', () => {
+    source.format = select.value
+    resourceChanged(item)
+    renderResources()
+  })
+  return field(t('resourceFormat'), select)
+}
 function modeField(item, source, existing) {
   const select = element('select')
   const options = [
@@ -225,7 +256,7 @@ function modeField(item, source, existing) {
   ]
   for (const [value, name] of options) select.append(element('option', { value }, [t(name)]))
   select.value = source.mode
-  select.addEventListener('change', () => { source.mode = select.value; change(); renderResources() })
+  select.addEventListener('change', () => { source.mode = select.value; resourceChanged(item); renderResources() })
   return field(t('writeMethod'), select)
 }
 function chooseFile(slot, label, accepted, onChange) {
@@ -329,8 +360,8 @@ function pdfOptions(key, lang) {
   return state.assets.filter(item => versionFor(item.file, key, lang) > 0)
     .sort((a, b) => versionFor(b.file, key, lang) - versionFor(a.file, key, lang))
 }
-function currentPdf(key, lang) {
-  return draft.resources[key].assets[lang] || previous()?.materials[key]?.[lang]
+function currentPdf(item, lang) {
+  return draft.resources[item.key].assets[lang] || existingPdf(item, lang)
 }
 function releasedAsset(file) {
   return state.assets.find(asset => asset.file === file)
@@ -341,7 +372,8 @@ function pdfIssue(key, lang, asset) {
   if (asset.sha256 && released?.digest && released.digest !== asset.sha256) return msg('pdfNameConflict')
   return ''
 }
-async function choosePdf(file, key, lang, isCurrent) {
+async function choosePdf(file, item, lang, isCurrent) {
+  const { key } = item
   if (!slugReady()) throw new PublisherError('pdfNeedsSlug')
   const activeSlug = draft.slug
   if (file.size <= 1000 || (await file.slice(0, 5).text()) !== '%PDF-' ||
@@ -355,11 +387,11 @@ async function choosePdf(file, key, lang, isCurrent) {
   const old = draft.resources[key].assets[lang]
   const same = old?.sha256 === digest
   const chosen = { sha256: digest, original: file.name, customName: Boolean(same && old.customName) }
-  chosen.suggested = same && old.suggested ? old.suggested : suggestPdf(key, lang, chosen)
+  chosen.suggested = same && old.suggested ? old.suggested : suggestPdf(item, lang, chosen)
   chosen.file = chosen.customName ? old.file : chosen.suggested
   draft.resources[key].assets[lang] = chosen
-  picked.set(key + ':' + lang, { file, sha256: digest })
-  change()
+  picked.set(pdfSlot(item, lang), { file, sha256: digest })
+  resourceChanged(item)
   renderResources()
   message(msg(releasedAsset(chosen.file)?.digest === digest ? 'pdfAlreadyUploaded' : 'pdfReady'))
 }
@@ -373,27 +405,27 @@ function pdfEditor(item) {
   const source = draft.resources[item.key]
   for (const lang of columnOrder()) {
     const box = element('div', { class: 'lang-panel', 'data-locale': lang }, [element('strong', {}, [t(lang)])])
-    const current = currentPdf(item.key, lang)
+    const current = currentPdf(item, lang)
     const options = pdfOptions(item.key, lang)
     const selection = element('select', { dir: 'ltr' })
-    const old = previous()?.materials[item.key]?.[lang]
+    const old = existingPdf(item, lang)
     selection.append(element('option', { value: '' }, [t(old ? 'keepPdf' : 'noPdf')]))
     for (const asset of options) selection.append(element('option', { value: asset.file }, [asset.file]))
     const chosen = source.assets[lang]
-    const slot = item.key + ':' + lang
+    const slot = pdfSlot(item, lang)
     function selectRelease(file) {
       if (file) source.assets[lang] = { file }
       else delete source.assets[lang]
       picked.delete(slot)
       pendingFiles.delete(slot)
       updateActionButtons()
-      change()
+      resourceChanged(item)
       renderResources()
     }
     selection.value = !chosen?.sha256 && options.some(asset => asset.file === chosen?.file) ? chosen.file : ''
     selection.addEventListener('change', () => selectRelease(selection.value))
     box.append(field(t('releaseFile'), selection),
-      chooseFile(slot, t('choosePdf'), '.pdf,application/pdf', (file, isCurrent) => choosePdf(file, item.key, lang, isCurrent)))
+      chooseFile(slot, t('choosePdf'), '.pdf,application/pdf', (file, isCurrent) => choosePdf(file, item, lang, isCurrent)))
     if (chosen?.sha256) {
       const record = picked.get(slot)
       const suggestion = chosen.suggested ?? chosen.file
@@ -407,7 +439,7 @@ function pdfEditor(item) {
           chosen.file = value
           chosen.customName = value !== suggestion
           download.disabled = Boolean(issue())
-          change()
+          resourceChanged(item)
         }
       }))
       const clear = element('button', { type: 'button', class: 'secondary' }, [t('clearPdf')])
@@ -418,7 +450,7 @@ function pdfEditor(item) {
       actions.append(clear)
       box.append(actions)
     } else {
-      const name = current?.file || (slugReady() ? suggestPdf(item.key, lang) : '')
+      const name = current?.file || (slugReady() ? suggestPdf(item, lang) : '')
       if (name) box.append(element('p', { class: 'muted name-hint' }, [
         t(current ? 'pdfName' : 'suggestName'), ' ', machineName(name)
       ]))
@@ -449,7 +481,8 @@ function markdownEditor(item, source) {
     const questionsPath = (lang === 'fa' ? '/fa' : '') + '/sessions/' + draft.slug + '/' + item.questions
     download.addEventListener('click', () => {
       const markdown = resourceText(lang, item, source, questionsPath)
-      downloadFile(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }), name())
+      const page = withPdfReader(markdown, includesPdf(formatFor(item, source)))
+      downloadFile(new Blob([page], { type: 'text/markdown;charset=utf-8' }), name())
     })
     box.append(
       element('p', { class: 'source-path muted' }, [
@@ -484,7 +517,7 @@ function textResourceEditor(item, existing) {
     for (const lang of columnOrder()) {
       if (source.mode === 'files') {
         const control = element('div')
-        const slot = item.key + ':' + lang
+        const slot = 'markdown:' + item.key + ':' + lang
         control.append(chooseFile(slot, withLanguage('chooseMarkdown', lang), '.md,.markdown,text/markdown,text/plain',
           async (file, isCurrent) => {
             if (file.size > 400_000) throw new PublisherError('markdownTooLarge')
@@ -493,7 +526,7 @@ function textResourceEditor(item, existing) {
             source.files[lang] = content
             source.importNames ??= {}
             source.importNames[lang] = file.name
-            change()
+            resourceChanged(item)
             renderResources()
           }))
         if (source.files[lang]) {
@@ -506,7 +539,7 @@ function textResourceEditor(item, existing) {
             updateActionButtons()
             source.files[lang] = ''
             if (source.importNames) delete source.importNames[lang]
-            change()
+            resourceChanged(item)
             renderResources()
           })
           control.append(element('div', { class: 'inline-actions' }, [label, clear]))
@@ -522,9 +555,14 @@ function textResourceEditor(item, existing) {
       const row = element('div', { class: 'two-col' })
       for (const lang of columnOrder()) {
         row.append(element('div', {}, [
-          valueField(withLanguage('title', lang), question[lang].title, value => { question[lang].title = value }, { lang }),
-          valueField(withLanguage(item.questions ? 'answerBody' : 'questionBody', lang),
-            question[lang].body, value => { question[lang].body = value }, { lang, multiline: true })
+          valueField(withLanguage('title', lang), question[lang].title, value => {
+            question[lang].title = value
+            resetSolutionConfirmation(item)
+          }, { lang }),
+          valueField(withLanguage(item.questions ? 'answerBody' : 'questionBody', lang), question[lang].body, value => {
+            question[lang].body = value
+            resetSolutionConfirmation(item)
+          }, { lang, multiline: true })
         ]))
       }
       const heading = element('div', { class: 'section-heading' }, [element('strong', {}, [
@@ -532,50 +570,62 @@ function textResourceEditor(item, existing) {
       ])])
       if (source.items.length > 1) {
         const remove = element('button', { type: 'button', class: 'secondary' }, [t('removeRow')])
-        remove.addEventListener('click', () => { source.items.splice(index, 1); change(); renderResources() })
+        remove.addEventListener('click', () => { source.items.splice(index, 1); resourceChanged(item); renderResources() })
         heading.append(remove)
       }
       body.append(element('div', { class: 'question' }, [heading, row]))
     }
     const add = element('button', { type: 'button', class: 'secondary' }, [t(item.questions ? 'addAnswer' : 'addQuestion')])
-    add.addEventListener('click', () => { source.items.push(blankQuestion()); change(); renderResources() })
+    add.addEventListener('click', () => { source.items.push(blankQuestion()); resourceChanged(item); renderResources() })
     body.append(add)
   }
   body.append(markdownEditor(item, source))
   return body
 }
 function needsSolutionConfirmation() {
-  return state.materials.some(item => item.questions && draft.resources[item.key].selected && draft.resources[item.key].mode !== 'keep')
+  return state.materials.some(item => changesSolution(item, draft.resources[item.key], existingMaterial(item)))
 }
 function renderResources() {
   const host = get('resources')
   host.replaceChildren()
   markdownDownloads.length = 0
-  const old = previous()
   for (const item of state.materials) {
     const source = draft.resources[item.key]
-    const existing = Boolean(item.key === 'notes' ? old?.notes : old?.materials[item.key])
+    const existing = existingMaterial(item)
     const toggle = element('input', { type: 'checkbox', checked: source.selected || existing, disabled: existing })
     toggle.addEventListener('change', () => {
       source.selected = toggle.checked
-      change()
+      resourceChanged(item)
       renderResources()
     })
     const control = element('div', { class: 'resource-control' }, [element('label', {}, [toggle, t(item.key)])])
     if (existing) control.append(element('small', {}, [t('published')]))
-    else if (!source.selected && item.kind === 'pdf' && languages.some(lang => pdfOptions(item.key, lang).length)) {
+    else if (!source.selected && languages.some(lang => pdfOptions(item.key, lang).length)) {
       control.append(element('small', { class: 'available' }, [t('pdfAvailable')]))
     }
     const card = element('section', { class: 'resource', 'data-material': item.key }, [control])
     if (source.selected || existing) {
-      card.append(element('div', { class: 'resource-body' }, [
-        item.kind === 'pdf' ? pdfEditor(item) : textResourceEditor(item, existing)
-      ]))
+      const format = draftFormat(item, source, existing)
+      const body = element('div', { class: 'resource-body' })
+      if (item.kind !== 'pdf') body.append(formatField(item, source, format))
+      if (includesMarkdown(format)) {
+        const hasPublishedText = existing && includesMarkdown(publishedFormat(item, existing))
+        body.append(element('div', { 'data-resource-format': 'markdown' }, [
+          ...(format === 'both' ? [element('h3', {}, [t('formatMarkdown')])] : []),
+          textResourceEditor(item, hasPublishedText)
+        ]))
+      }
+      if (includesPdf(format)) {
+        body.append(element('div', { 'data-resource-format': 'pdf' }, [
+          ...(format === 'both' ? [element('h3', {}, [t('formatPdf')])] : []), pdfEditor(item)
+        ]))
+      }
+      card.append(body)
     }
     host.append(card)
   }
   if (needsSolutionConfirmation()) {
-    const agree = element('input', { type: 'checkbox', checked: draft.confirmSolutions })
+    const agree = element('input', { type: 'checkbox', id: 'confirm-solutions', checked: draft.confirmSolutions })
     agree.addEventListener('change', () => { draft.confirmSolutions = agree.checked; change() })
     host.append(element('label', { class: 'check-label' }, [agree, t('confirmSolutions')]))
   }
@@ -596,21 +646,27 @@ function localChecks() {
   }
   for (const item of state.materials) {
     const source = draft.resources[item.key]
-    if (!source.selected) continue
-    if (item.kind === 'pdf') {
-      const pdfs = columnOrder().map(lang => ({ lang, asset: currentPdf(item.key, lang) })).filter(item => item.asset)
-      if (!pdfs.length) add(msg(item.key), msg('pdfRequired'), false)
+    const existing = existingMaterial(item)
+    if (!source.selected && !existing) continue
+    const format = draftFormat(item, source, existing)
+    if (includesPdf(format)) {
+      const pdfs = columnOrder().map(lang => ({ lang, asset: currentPdf(item, lang) })).filter(item => item.asset)
+      if (!pdfs.length) add(msg('resourceFormatCheck', { resource: msg(item.key), format: 'PDF' }), msg('pdfRequired'), false)
       for (const { lang, asset } of pdfs) {
         const issue = pdfIssue(item.key, lang, asset)
         const inRelease = releasedAsset(asset.file)
         add(msg('resourceLanguage', { resource: msg(item.key), language: msg(lang) }),
           issue || (inRelease ? asset.file : msg('pdfCheckDetail', { file: asset.file, detail: msg('uploadPdf') })), !issue && inRelease)
       }
-      continue
     }
-    const valid = (source.mode === 'keep' || resourceReady(item, source)) &&
-      (!item.questions || draft.resources[item.questions].selected)
-    add(msg(item.key), valid ? '' : msg('textNeeded'), valid)
+    if (includesMarkdown(format)) {
+      const valid = source.mode === 'keep' || resourceReady(item, source)
+      add(msg('resourceFormatCheck', { resource: msg(item.key), format: 'Markdown' }), valid ? '' : msg('textNeeded'), valid)
+    }
+    if (item.questions) {
+      const paired = draft.resources[item.questions].selected || publishedMaterial(previous(), item.questions)
+      add(msg('pairedQuestions', { resource: msg(item.key) }), paired ? '' : msg('pairedQuestionsNeeded'), paired)
+    }
   }
   if (needsSolutionConfirmation()) add(msg('solutionsCheck'), '', draft.confirmSolutions)
   return checks
@@ -715,7 +771,11 @@ function resume(prior, session) {
   for (const item of state.materials) {
     const fromDraft = prior.resources?.[item.key]
     const target = next.resources[item.key]
-    if (fromDraft && (fromDraft.selected || !target.selected)) next.resources[item.key] = fromDraft
+    if (!fromDraft || (!fromDraft.selected && target.selected)) continue
+    const existing = publishedMaterial(session, item.key)
+    const resource = { ...target, ...fromDraft, format: draftFormat(item, fromDraft, existing) }
+    if (resource.mode === 'keep' && (!existing || !includesMarkdown(publishedFormat(item, existing)))) resource.mode = 'form'
+    next.resources[item.key] = resource
   }
   if (!session) {
     next.slug = prior.slug

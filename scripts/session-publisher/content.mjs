@@ -3,8 +3,9 @@ import { stripTypeScriptTypes } from 'node:module'
 import { isDeepStrictEqual } from 'node:util'
 
 import { languages, pagePath, pdfVersion, sessionPrefix, slugPattern } from './naming.mjs'
-import { overviewText, pdfText, resourceReady, resourceText, text } from './markdown.mjs'
+import { overviewText, pdfText, resourceReady, resourceText, text, withPdfReader } from './markdown.mjs'
 import { msg, PublisherError } from './messages.mjs'
+import { changesSolution, draftFormat, includesMarkdown, includesPdf, publishedFormat, publishedMaterial, publishedPdf, resourceFormats } from './formats.mjs'
 
 export const courseFile = '.vitepress/course.ts'
 export const releaseTag = 'course-materials-1405'
@@ -40,7 +41,7 @@ export function buildPlan(course, draft, currentFiles) {
   const slugReady = safeSlug && (draft.existing === true ? Boolean(previous) : !previous && slug.startsWith(expectedPrefix))
   check('slugCheck', slugReady ? slug : msg('slugInvalid', { example: expectedPrefix + 'topic' }), slugReady)
   const next = {
-    path, status: 'approved', title: {}, summary: {}, ...(previous?.notes ? { notes: true } : {}),
+    path, status: 'approved', title: {}, summary: {}, ...(previous && Object.hasOwn(previous, 'notes') ? { notes: previous.notes } : {}),
     materials: { ...previous?.materials }
   }
   for (const lang of languages) {
@@ -64,11 +65,32 @@ export function buildPlan(course, draft, currentFiles) {
   for (const material of materials) {
     const key = material.key
     const source = draft.resources?.[key]
-    const existing = key === 'notes' ? previous?.notes : previous?.materials[key]
+    const existing = publishedMaterial(previous, key)
     if (!source?.selected && !existing) continue
-    if (material.kind === 'pdf') {
-      const existingAssets = existing || {}
-      const assets = { ...existingAssets }
+    const format = draftFormat(material, source, existing)
+    if (!resourceFormats.includes(format)) {
+      check(key, msg('formatNeeded'), false)
+      continue
+    }
+    const published = publishedFormat(material, existing)
+    const hasPdf = includesPdf(format)
+    const hasMarkdown = includesMarkdown(format)
+    const paths = languages.map(lang => ({
+      lang, route: pagePath(slug, lang, key),
+      questionsPath: material.questions ? (lang === 'fa' ? '/fa' : '') + path + '/' + material.questions : undefined
+    }))
+
+    if (material.questions) {
+      const attached = draft.resources?.[material.questions]?.selected || previous?.materials[material.questions]
+      check(msg('pairedQuestions', { resource: msg(key) }), attached ? '' : msg('pairedQuestionsNeeded'), attached)
+      if (changesSolution(material, source, existing)) {
+        check(msg('solutionsTiming', { resource: msg(key) }), draft.confirmSolutions === true ? '' : msg('solutionsNeeded'), draft.confirmSolutions === true)
+      }
+    }
+
+    let record = true
+    if (hasPdf) {
+      const assets = { ...publishedPdf(material, existing) }
       for (const lang of languages) {
         const selected = source?.assets?.[lang]
         if (!selected) continue
@@ -81,42 +103,41 @@ export function buildPlan(course, draft, currentFiles) {
           releases.set(file, { url: assets[lang].release, sha256: selected.sha256 })
         }
       }
-      check(key, Object.keys(assets).length ? '' : msg('pdfRequired'), Object.keys(assets).length)
-      next.materials[key] = assets
-      for (const lang of languages) {
-        const route = pagePath(slug, lang, key)
-        if (safeSlug && !currentFiles.has(route)) files.set(route, pdfText(lang, next.title[lang], material))
+      check(msg('resourceFormatCheck', { resource: msg(key), format: 'PDF' }),
+        Object.keys(assets).length ? '' : msg('pdfRequired'), Object.keys(assets).length)
+      record = material.kind === 'pdf' ? assets : { pdf: assets, ...(hasMarkdown ? { markdown: true } : {}) }
+    }
+    if (key === 'notes') next.notes = record
+    else next.materials[key] = record
+
+    if (hasMarkdown) {
+      const keep = existing && includesMarkdown(published) && (!source || source.mode === 'keep')
+      const ready = keep ? paths.every(({ route }) => currentFiles.has(route))
+        : source?.mode !== 'keep' && resourceReady(material, source)
+      check(msg('resourceFormatCheck', { resource: msg(key), format: 'Markdown' }),
+        msg(keep ? (ready ? 'textKept' : 'textNeeded') : ready ? 'bothLanguages' : 'textNeeded'), ready)
+      if (ready && safeSlug) {
+        for (const { lang, route, questionsPath } of paths) {
+          if (!keep || hasPdf !== includesPdf(published)) {
+            const body = keep ? currentFiles.get(route) : resourceText(lang, material, source, questionsPath)
+            files.set(route, withPdfReader(body, hasPdf))
+          }
+        }
       }
-      continue
-    }
-    if (key === 'notes') next.notes = true
-    else next.materials[key] = true
-    if (material.questions) {
-      const attached = draft.resources?.[material.questions]?.selected || previous?.materials[material.questions]
-      check(msg('pairedQuestions', { resource: msg(key) }), attached ? '' : msg('pairedQuestionsNeeded'), attached)
-      if (!existing || (source && source.mode !== 'keep')) {
-        check(msg('solutionsTiming', { resource: msg(key) }), draft.confirmSolutions === true ? '' : msg('solutionsNeeded'), draft.confirmSolutions === true)
-      }
-    }
-    if ((!source || source.mode === 'keep') && existing) {
-      check(key, msg('textKept'), languages.every(lang => currentFiles.has(pagePath(slug, lang, key))))
-      continue
-    }
-    const ready = resourceReady(material, source)
-    check(key, msg(ready ? 'bothLanguages' : 'textNeeded'), ready)
-    if (ready && safeSlug) {
-      for (const lang of languages) {
-        const url = (lang === 'fa' ? '/fa' : '') + path + '/' + material.questions
-        files.set(pagePath(slug, lang, key), resourceText(lang, material, source, url))
+    } else if (safeSlug) {
+      for (const { lang, route, questionsPath } of paths) {
+        if (!currentFiles.has(route) || (existing && includesMarkdown(published))) {
+          files.set(route, pdfText(lang, next.title[lang], material, questionsPath))
+        }
       }
     }
   }
   const finalSessions = course.courseSessions.map(item => item === previous ? next : item)
   if (!previous) finalSessions.push(next)
   for (const session of finalSessions) {
-    for (const { key, kind } of materials) {
-      if (kind !== 'pdf') continue
-      for (const asset of Object.values(session.materials[key] || {})) {
+    for (const material of materials) {
+      const assets = publishedPdf(material, publishedMaterial(session, material.key))
+      for (const asset of Object.values(assets || {})) {
         if (!releases.has(asset.file)) releases.set(asset.file, { url: asset.release })
       }
     }

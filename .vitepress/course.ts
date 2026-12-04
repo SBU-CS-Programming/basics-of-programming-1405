@@ -72,7 +72,7 @@ export function courseTeamFor(language: CourseLanguage) {
   }
 }
 
-// Fixed formats: presentations, instructor notes, and cheat sheets are PDF downloads.
+// Presentations, instructor slides, and cheat sheets are PDF-only. The other resources also accept Markdown.
 export const materialTypes = [
   { key: 'presentation', format: 'pdf' },
   { key: 'instructor', format: 'pdf' },
@@ -82,12 +82,17 @@ export const materialTypes = [
   { key: 'weekly-questions', format: 'markdown' },
   { key: 'weekly-solutions', format: 'markdown' }
 ] as const
+export const resourceTypes = [{ key: 'notes', format: 'markdown' }, ...materialTypes] as const
+type ResourceType = typeof resourceTypes[number]
+export type ResourceKey = ResourceType['key']
 export type MaterialKey = typeof materialTypes[number]['key']
-type MarkdownMaterial = 'workshop' | 'workshop-solutions' | 'weekly-questions' | 'weekly-solutions'
+type FlexibleMaterialKey = Extract<ResourceType, { format: 'markdown' }>['key']
+type PdfMaterialKey = Extract<ResourceType, { format: 'pdf' }>['key']
 export type PdfMode = 'local' | 'release'
 export const releasePdfPreviewDir = 'materials/release'
 export type PdfAsset = { file: string; release?: string }
 export type PdfMaterial = Partial<Record<CourseLanguage, PdfAsset>>
+export type FlexibleMaterial = boolean | { pdf: PdfMaterial; markdown?: true }
 export const pdfLanguageLabels = { en: 'English', fa: 'فارسی' } as const
 export function pdfLink(asset: PdfAsset | undefined, mode: PdfMode, localFiles?: readonly string[]) {
   if (!asset) return undefined
@@ -100,8 +105,8 @@ export type CourseSession = {
   status: 'illustrative' | 'approved'
   title: Record<CourseLanguage, string>
   summary: Record<CourseLanguage, string>
-  notes?: boolean
-  materials: Partial<Record<MarkdownMaterial, boolean>> & Partial<Record<'presentation' | 'instructor' | 'cheat-sheet', PdfMaterial>>
+  notes?: FlexibleMaterial
+  materials: Partial<Record<Exclude<FlexibleMaterialKey, 'notes'>, FlexibleMaterial>> & Partial<Record<PdfMaterialKey, PdfMaterial>>
 }
 
 // Only register sessions intended for publication, with paired source pages.
@@ -179,23 +184,40 @@ export const courseSessions: CourseSession[] = [
 export const sessionNumber = (session: CourseSession) => String(courseSessions.indexOf(session) + 1).padStart(2, '0')
 export const sessionLabel = (session: CourseSession, language: CourseLanguage) => `${sessionNumber(session)} — ${session.title[language]}`
 export const materialLabel = (key: MaterialKey, language: CourseLanguage) => courseLocales[language].materialNames[materialTypes.findIndex(type => type.key === key)]
-export function sessionMaterials(session: CourseSession, language: CourseLanguage, mode: PdfMode = 'release', localFiles?: readonly string[]) {
-  return materialTypes.map(type => {
-    const value = session.materials[type.key]
-    const downloads = typeof value === 'object' ? ([language, language === 'en' ? 'fa' : 'en'] as CourseLanguage[]).flatMap(locale => {
-      const link = pdfLink(value[locale], mode, localFiles)
-      return link ? [{ language: locale, label: pdfLanguageLabels[locale], link }] : []
-    }) : []
-    return {
-      ...type, label: materialLabel(type.key, language), downloads,
-      // A declared resource always has a page, even when this mode has no PDF downloads.
-      link: value ? coursePath(`${session.path}/${type.key}`, language) : undefined
-    }
+export function sessionResourceValue(session: CourseSession, key: ResourceKey) {
+  return key === 'notes' ? session.notes : session.materials[key]
+}
+export function sessionResourceContent(session: CourseSession, key: ResourceKey) {
+  const value = sessionResourceValue(session, key)
+  const record = value && typeof value === 'object' ? value : undefined
+  return {
+    markdown: value === true || Boolean(record && 'markdown' in record && record.markdown),
+    pdf: record && ('pdf' in record ? record.pdf : record)
+  }
+}
+
+function localizedResource(session: CourseSession, key: ResourceKey, language: CourseLanguage, mode: PdfMode, localFiles?: readonly string[]) {
+  const { markdown, pdf } = sessionResourceContent(session, key)
+  const locales: CourseLanguage[] = [language, language === 'en' ? 'fa' : 'en']
+  const downloads = locales.flatMap(locale => {
+    const link = pdfLink(pdf?.[locale], mode, localFiles)
+    return link ? [{ language: locale, label: pdfLanguageLabels[locale], link }] : []
   })
+  return {
+    key, label: key === 'notes' ? courseLocales[language].session.notes : materialLabel(key, language),
+    hasMarkdown: markdown, hasPdf: Boolean(pdf), downloads,
+    link: markdown || pdf ? coursePath(`${session.path}/${key}`, language) : undefined
+  }
+}
+
+export function sessionMaterials(session: CourseSession, language: CourseLanguage, mode: PdfMode = 'release', localFiles?: readonly string[]) {
+  return materialTypes.map(({ key }) => localizedResource(session, key, language, mode, localFiles))
 }
 export function sessionResources(session: CourseSession, language: CourseLanguage, mode: PdfMode = 'release', localFiles?: readonly string[]) {
-  const notes = session.notes ? [{ key: 'notes', label: courseLocales[language].session.notes, format: 'markdown', link: coursePath(`${session.path}/notes`, language), downloads: [] }] : []
-  return [...notes, ...sessionMaterials(session, language, mode, localFiles).flatMap(material => material.link ? [{ ...material, link: material.link }] : [])]
+  return resourceTypes.flatMap(({ key }) => {
+    const resource = localizedResource(session, key, language, mode, localFiles)
+    return resource.link ? [{ ...resource, link: resource.link }] : []
+  })
 }
 export function sessionPage(relativePath: string) {
   const language = courseLanguage(relativePath.startsWith('fa/') ? 'fa' : 'en')
