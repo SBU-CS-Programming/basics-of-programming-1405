@@ -199,7 +199,21 @@ export const courseSessions: CourseSession[] = [
       "fa": "با ساختار کلی یک برنامهٔ C++‎ آشنا شوید، متغیرها و انواع داده را بشناسید و ورودی و خروجی ساده را پیاده‌سازی کنید.",
       "en": "Learn the basic structure of a C++ program, understand variables and data types, and implement simple input and output."
     },
-    "materials": {}
+    "materials": {
+      "presentation": {
+        "en": {
+          "file": "cpp-1405-1406-s03-basics-of-cpp-presentation-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s03-basics-of-cpp-presentation-en-v1.pdf"
+        }
+      },
+      "instructor": {
+        "en": {
+          "file": "cpp-1405-1406-s03-basics-of-cpp-instructor-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s03-basics-of-cpp-instructor-en-v1.pdf"
+        }
+      }
+    },
+    notes: true
   }
 ]
 
