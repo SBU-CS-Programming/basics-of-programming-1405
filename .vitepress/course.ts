@@ -187,6 +187,19 @@ export const courseSessions: CourseSession[] = [
       },
       "weekly-questions": true
     }
+  },
+  {
+    "path": "/sessions/s03-basics-of-cpp",
+    "status": "approved",
+    "title": {
+      "fa": "مبانی C++‎",
+      "en": "Basics of C++"
+    },
+    "summary": {
+      "fa": "با ساختار کلی یک برنامهٔ C++‎ آشنا شوید، متغیرها و انواع داده را بشناسید و ورودی و خروجی ساده را پیاده‌سازی کنید.",
+      "en": "Learn the basic structure of a C++ program, understand variables and data types, and implement simple input and output."
+    },
+    "materials": {}
   }
 ]
 
