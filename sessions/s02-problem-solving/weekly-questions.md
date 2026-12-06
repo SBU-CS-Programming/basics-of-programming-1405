@@ -40,11 +40,44 @@ Print the number with the smallest distance to `n` on one line.
 
 **Examples**
 
-| Input                    | Output |
-| ------------------------ | ------ |
-| `10 5`&lt;br&gt;`3 7 12 18 25` | `12`   |
-| `20 4`&lt;br&gt;`5 14 23 30`   | `23`   |
-| `15 3`&lt;br&gt;`10 20 25`     | `10`   |
+Example 1
+
+Input:
+```text
+10 5
+3 7 12 18 25
+```
+
+Output:
+```text
+12
+```
+
+Example 2
+
+Input:
+```text
+20 4
+5 14 23 30
+```
+
+Output:
+```text
+23
+```
+
+Example 3
+
+Input:
+```text
+15 3
+10 20 25
+```
+
+Output:
+```text
+10
+```
 
 ### 3. Collatz {#q3}
 
@@ -148,7 +181,7 @@ Print `YES` if the input number is perfect, and `NO` otherwise, on one line.
 
 ### 8. Armstrong {#q8}
 
-Check whether a positive integer `n` is an Armstrong number or not. An Armstrong number is a number where the sum of its digits raised to the power of the total number of digits equals the number itself. For example, `153` is an Armstrong number because it has 3 digits and $1^3 + 5^3 + 3^3 = 153$.
+Check whether a positive integer `n` is an Armstrong number or not. An Armstrong number is a number where the sum of its digits raised to the power of the total number of digits equals the number itself. For example, `153` is an Armstrong number because it has 3 digits and `1^3 + 5^3 + 3^3 = 153`.
 
 **Input**
 
@@ -200,8 +233,8 @@ Then at each step, two positive integers `n` and `k` are given.
 
 **Constraints**
 
-* $1 \le t \le 100$
-* $1 \le n, k \le 10^9$
+* `1 ≤ t ≤ 100`
+* `1 ≤ n, k ≤ 10^9`
 
 **Output**
 
@@ -209,15 +242,32 @@ For each test case, immediately after receiving its input, print the `k`-th posi
 
 **Examples**
 
-| Input                                                        | Output                                                       |
-| ------------------------------------------------------------ | ------------------------------------------------------------ |
-| `6`&lt;br&gt;`3 7`&lt;br&gt;`4 12`&lt;br&gt;`2 1000000000`&lt;br&gt;`7 97`&lt;br&gt;`1000000000 1000000000`&lt;br&gt;`2 1` | `10`&lt;br&gt;`15`&lt;br&gt;`1999999999`&lt;br&gt;`113`&lt;br&gt;`1000000001`&lt;br&gt;`1` |
+Input:
+```text
+6
+3 7
+4 12
+2 1000000000
+7 97
+1000000000 1000000000
+2 1
+```
+
+Output:
+```text
+10
+15
+1999999999
+113
+1000000001
+1
+```
 
 ### 11. Flipping Game (Bonus) {#q11}
 
 Draw a flowchart or write pseudocode that first receives a positive integer `n` and then `n` numbers, each of which can only be `0` or `1`.
 
-You are allowed to perform **exactly one** move. In this move, you must choose two positions `i` and `j` such that $1 \le i \le j \le n$, and flip all the numbers in the range `[i, j]` using the relation $a_k = 1 - a_k$ (all zeros in this range become ones, and all ones become zeros).
+You are allowed to perform **exactly one** move. In this move, you must choose two positions `i` and `j` such that `1 ≤ i ≤ j ≤ n`, and flip all the numbers in the range `[i, j]` using the relation `a_k = 1 - a_k` (all zeros in this range become ones, and all ones become zeros).
 
 Calculate and print the maximum number of `1`s achievable in the sequence after performing **exactly one** move.
 
@@ -236,7 +286,7 @@ The second line contains `n` integers, each equal to `0` or `1`, separated by sp
 
 **Constraints**
 
-* $1 \le n \le 100$
+* `1 ≤ n ≤ 100`
 
 **Output**
 
@@ -244,11 +294,44 @@ Print the maximum number of ones that can be obtained after performing **exactly
 
 **Examples**
 
-| Input              | Output |
-| ------------------ | ------ |
-| `5`&lt;br&gt;`1 0 0 1 0` | `4`    |
-| `4`&lt;br&gt;`1 0 0 1`   | `4`    |
-| `3`&lt;br&gt;`1 1 1`     | `2`    |
+Example 1
+
+Input:
+```text
+5
+1 0 0 1 0
+```
+
+Output:
+```text
+4
+```
+
+Example 2
+
+Input:
+```text
+4
+1 0 0 1
+```
+
+Output:
+```text
+4
+```
+
+Example 3
+
+Input:
+```text
+3
+1 1 1
+```
+
+Output:
+```text
+2
+```
 
 **Explanation**
 
@@ -300,8 +383,8 @@ The second line contains `n` integers `a_1, a_2, ..., a_n` separated by spaces, 
 
 **Constraints**
 
-* $1 \le n \le 100$
-* $0 \le a_i \le 3$
+* `1 ≤ n ≤ 100`
+* `0 ≤ a_i ≤ 3`
 
 **Output**
 
@@ -309,11 +392,44 @@ Print the minimum number of days Julia is forced to rest on one line.
 
 **Examples**
 
-| Input                  | Output |
-| ---------------------- | ------ |
-| `4`&lt;br&gt;`1 3 2 0`       | `2`    |
-| `7`&lt;br&gt;`1 3 3 2 1 2 3` | `0`    |
-| `2`&lt;br&gt;`2 2`           | `1`    |
+Example 1
+
+Input:
+```text
+4
+1 3 2 0
+```
+
+Output:
+```text
+2
+```
+
+Example 2
+
+Input:
+```text
+7
+1 3 3 2 1 2 3
+```
+
+Output:
+```text
+0
+```
+
+Example 3
+
+Input:
+```text
+2
+2 2
+```
+
+Output:
+```text
+1
+```
 
 **Explanation**
 
@@ -323,4 +439,4 @@ Print the minimum number of days Julia is forced to rest on one line.
 
 ## Review and compare {#review}
 
-Trace your flowchart and pseudocode on the examples for each question. Compare the output from each representation with the expected result in the table.
+Trace your flowchart and pseudocode on the examples for each question. Compare the output from each representation with the expected result.
