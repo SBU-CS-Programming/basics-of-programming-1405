@@ -154,29 +154,38 @@ export const courseSessions: CourseSession[] = [
       fa: 'تعریف مسئله، طراحی الگوریتم با فلوچارت و شبه‌کد و بررسی آن با ردگیری مثال‌ها.'
     },
     materials: {
-      presentation: {
-        en: {
-          file: problemSolvingPdfs.presentationEn,
-          release: `${courseRepository}/releases/download/course-materials-1405/${problemSolvingPdfs.presentationEn}`
+      "presentation": {
+        "en": {
+          "file": "cpp-1405-1406-s02-problem-solving-presentation-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s02-problem-solving-presentation-en-v1.pdf"
         }
       },
-      instructor: {
-        en: {
-          file: problemSolvingPdfs.instructorEn,
-          release: `${courseRepository}/releases/download/course-materials-1405/${problemSolvingPdfs.instructorEn}`
+      "instructor": {
+        "en": {
+          "file": "cpp-1405-1406-s02-problem-solving-instructor-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s02-problem-solving-instructor-en-v1.pdf"
         }
       },
-      'cheat-sheet': {
-        en: {
-          file: problemSolvingPdfs.cheatSheetEn,
-          release: `${courseRepository}/releases/download/course-materials-1405/${problemSolvingPdfs.cheatSheetEn}`
+      "cheat-sheet": {
+        "en": {
+          "file": "cpp-1405-1406-s02-problem-solving-cheat-sheet-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s02-problem-solving-cheat-sheet-en-v1.pdf"
         },
-        fa: {
-          file: problemSolvingPdfs.cheatSheetFa,
-          release: `${courseRepository}/releases/download/course-materials-1405/${problemSolvingPdfs.cheatSheetFa}`
+        "fa": {
+          "file": "cpp-1405-1406-s02-problem-solving-cheat-sheet-fa-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s02-problem-solving-cheat-sheet-fa-v1.pdf"
         }
       },
-      workshop: true
+      "workshop": true,
+      "workshop-solutions": {
+        "pdf": {
+          "en": {
+            "file": "cpp-1405-1406-s02-problem-solving-workshop-solutions-en-v1.pdf",
+            "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s02-problem-solving-workshop-solutions-en-v1.pdf"
+          }
+        }
+      },
+      "weekly-questions": true
     }
   }
 ]
