@@ -217,6 +217,28 @@ export const courseSessions: CourseSession[] = [
       "weekly-questions": true
     },
     notes: true
+  },
+  {
+    "path": "/sessions/s04-data-types",
+    "status": "approved",
+    "title": {
+      "fa": "انواع داده",
+      "en": "Data Types"
+    },
+    "summary": {
+      "fa": "انواع دادهٔ پایه، اندازهٔ حافظه و محدودهٔ مقادیر آن‌ها را بشناسید و تبدیل نوع و سرریز عددی را به‌درستی مدیریت کنید.",
+      "en": "Understand fundamental data types, memory sizes, and value ranges, and handle type conversion and numeric overflow properly."
+    },
+    "materials": {
+      "presentation": {
+        "en": {
+          "file": "cpp-1405-1406-s04-data-types-presentation-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s04-data-types-presentation-en-v1.pdf"
+        }
+      },
+      "workshop": true,
+      "workshop-solutions": true
+    }
   }
 ]
 
