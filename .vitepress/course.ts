@@ -211,7 +211,10 @@ export const courseSessions: CourseSession[] = [
           "file": "cpp-1405-1406-s03-basics-of-cpp-instructor-en-v1.pdf",
           "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s03-basics-of-cpp-instructor-en-v1.pdf"
         }
-      }
+      },
+      "workshop": true,
+      "workshop-solutions": true,
+      "weekly-questions": true
     },
     notes: true
   }
