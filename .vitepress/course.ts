@@ -240,6 +240,32 @@ export const courseSessions: CourseSession[] = [
       "workshop-solutions": true,
       "weekly-questions": true
     }
+  },
+  {
+    "path": "/sessions/s05-conditions",
+    "status": "approved",
+    "title": {
+      "fa": "دستورهای شرطی",
+      "en": "Conditions"
+    },
+    "summary": {
+      "fa": "با ساختارهای تصمیم‌گیری در C++‎ آشنا شوید و اجرای برنامه را بر اساس شرط‌های منطقی و رابطه‌ای کنترل کنید.",
+      "en": "Learn decision-making constructs in C++ and control program execution using relational and logical conditions."
+    },
+    "materials": {
+      "presentation": {
+        "en": {
+          "file": "cpp-1405-1406-s05-conditions-presentation-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s05-conditions-presentation-en-v1.pdf"
+        }
+      },
+      "instructor": {
+        "en": {
+          "file": "cpp-1405-1406-s05-conditions-instructor-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s05-conditions-instructor-en-v1.pdf"
+        }
+      }
+    }
   }
 ]
 
