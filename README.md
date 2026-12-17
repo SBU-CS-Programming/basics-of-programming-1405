@@ -10,7 +10,7 @@ The website organizes course sessions, presentations, exercises, solutions, and 
 
 The website is being prepared for its initial publication. Session materials will be listed after they are approved for publication.
 
-Built with [VitePress](https://vitepress.dev/), the site features responsive layouts, light and dark themes, Persian right-to-left support, and an integrated PDF viewer.
+Built with [VitePress](https://vitepress.dev/), the site features responsive layouts, light and dark themes, Persian right-to-left support, Mermaid diagram rendering, and an integrated PDF viewer.
 
 ## Purpose and Vision
 

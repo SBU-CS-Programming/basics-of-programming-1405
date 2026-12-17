@@ -59,6 +59,10 @@ Preserve existing anchors, useful authored content and working routes. Verify C+
 
 Navigation uses the course menu, session library, materials, breadcrumbs and page outline. Bottom Previous/Next cards are disabled; do not add a competing pager.
 
+#### Mermaid diagrams
+
+Use a fenced code block with the `mermaid` language for flowcharts and other Mermaid diagrams in Markdown resource pages. The site renders them as responsive SVG diagrams in both themes and locales, and keeps the source visible while rendering or if rendering fails. Write labels in the page language and review both themes and locales when changing a diagram.
+
 ## English, Persian and team data
 
 English pages live at root and Persian counterparts use the same relative route under `fa/`. Keep meaning, heading hierarchy and resource links consistent, using natural Persian translations. Technical identifiers and URLs remain unchanged.
@@ -82,7 +86,7 @@ git diff --check
 | Check | Coverage |
 | --- | --- |
 | Type check | Strict shared/tooling TypeScript and maintenance-script JavaScript; not full semantic checking of Vue single-file components. |
-| Course check | Session/resource structure, bilingual routes, heading/answer anchors, roster ordering and PDF metadata conventions. |
+| Course check | Session/resource structure, bilingual routes, heading/answer anchors, roster ordering, PDF metadata conventions and Mermaid fence rendering. |
 | README check | The generated team section matches the canonical roster without rewriting it. |
 | Build | Vue compilation, production bundling, page rendering and VitePress dead-link checks. |
 | Diff check | Whitespace in tracked changes; review new files separately. |

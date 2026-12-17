@@ -16,6 +16,8 @@ VitePress uses the repository root as its content source and extends the default
 | [CourseIdentity.vue](../.vitepress/theme/CourseIdentity.vue), [CourseFooter.vue](../.vitepress/theme/CourseFooter.vue), [CourseTeam.vue](../.vitepress/theme/CourseTeam.vue) | Shared identity, localized credits and role-separated roster. |
 | [CourseSessionHeader.vue](../.vitepress/theme/CourseSessionHeader.vue), [CourseSessionMaterials.vue](../.vitepress/theme/CourseSessionMaterials.vue) | Session/resource headings, numbering, breadcrumbs and available-material links. |
 | [`.vitepress/session-pages.ts`](../.vitepress/session-pages.ts) | Exclude unregistered session files from discovery, including when test pages are present in the checkout. |
+| [`.vitepress/mermaid.ts`](../.vitepress/mermaid.ts) | Markdown fence adapter that turns `mermaid` blocks into the shared diagram component without Shiki. |
+| [CourseMermaid.vue](../.vitepress/theme/CourseMermaid.vue), [`theme/mermaid.ts`](../.vitepress/theme/mermaid.ts), [`theme/mermaid.css`](../.vitepress/theme/mermaid.css) | Lazy Mermaid rendering, theme/locale updates, source fallback and diagram styling. |
 | `sessions/`, `fa/sessions/` (future approved content) | Paired lesson bodies and resource pages; the initial changeset contains neither tree. |
 | [`public/`](../public/) | Brand assets, self-hosted Vazirmatn font and notices; every file is copied to site output. |
 | [`examples/`](../examples/) | Small C++ examples included in Markdown. |
@@ -45,6 +47,10 @@ The canonical roster uses `name.en/fa`, `surname.en/fa` and existing public prof
 
 Use the production build/preview to assess Release URL behavior. Development-server success does not establish production readiness. Rebuild after metadata changes, inspect direct English/Persian routes and confirm the actual artifact before publication. Do not deploy a repository-wide archive or change artifact paths to bypass a failing check.
 
+## Mermaid diagrams
+
+`mermaidMarkdown` in [`.vitepress/mermaid.ts`](../.vitepress/mermaid.ts) wraps VitePress's fence renderer. Fenced `mermaid` blocks become `<CourseMermaid source="…" />` with the source URI-encoded; all other fences continue through VitePress and Shiki. The component renders a localized accessible figure, shows the source while loading or after a rendering error, and dynamically imports Mermaid only on pages that contain a diagram. Renders are queued because Mermaid mutates shared DOM state. Re-renders follow VitePress `isDark` and locale changes, read palette and font tokens from the active CSS variables, and use `securityLevel: 'strict'` with `suppressErrorRendering: true`. Invalid diagram syntax displays the fallback instead of failing the build.
+
 ## PDF.js and production metadata
 
 | Source | Responsibility |
@@ -67,7 +73,7 @@ Download links use the configured `release` URLs. For the PDF.js reader, the pub
 
 ## Dependencies and type checking
 
-The current toolchain uses Node.js 24/npm 11, VitePress 1.6.4, TypeScript 5.9.3 and PDF.js 6.2.108. [package.json](../package.json) defines commands and direct requirements; [package-lock.json](../package-lock.json) records exact resolutions/integrities. Use `npm ci` for reproducibility and review both files for an intentional dependency change.
+The current toolchain uses Node.js 24/npm 11, VitePress 1.6.4, TypeScript 5.9.3, PDF.js 6.2.108 and Mermaid 11.17.2. [package.json](../package.json) defines commands and direct requirements; [package-lock.json](../package-lock.json) records exact resolutions/integrities. Use `npm ci` for reproducibility and review both files for an intentional dependency change.
 
 Keep upgrades focused and test their transitive changes. PDF.js 6.2.108 fixes GHSA-hq66-cqwq-w95j. An explicit npm override selects Vite 6.4.4 to replace VitePress 1.6.4's vulnerable Vite 5 dependency chain. The installed Vue plugin supports Vite 6; VitePress itself declares Vite 5, so retain this override only with successful type, build, runtime and clean-install verification. Review or remove it when VitePress adopts a patched dependency. Re-run `npm audit` when assessing a release; do not treat earlier audit results as permanently current.
 
@@ -86,7 +92,7 @@ Keep upgrades focused and test their transitive changes. PDF.js 6.2.108 fixes GH
 | Preview shows stale content or a route returns 404 | Rebuild, confirm the printed base path and check the matching English/Persian filename/anchor. Keep `ignoreDeadLinks: false`. |
 | A production PDF cannot be displayed | Verify the configured Release URL anonymously, follow redirects, inspect actual PDF content/type and test browser CORS. Test the original-file link and retry behavior. |
 | PDF language popup looks like a code block | Avoid unrelated class names containing `language-`; VitePress code-block selectors match that substring. Preserve the existing scoped locale classes. |
-| Large-chunk build warning | Assess actual reader loading and transfer size before changing splitting. Do not suppress warnings merely to make output appear clean. |
+| Large-chunk build warning | The PDF.js and Mermaid dependencies are dynamically imported and emitted as lazy chunks; inspect which page requests them and assess transfer size before changing splitting. Do not suppress warnings merely to make output appear clean. |
 
 Keep theme changes scoped. Shared light/dark tokens, Shiki `github-light`/`github-dark` and comment contrast replacements control code appearance. The course sidebar retains its glass surface; the page outline has no enclosing surface. Preserve native navigation interactions and focus behavior.
 
@@ -95,7 +101,7 @@ Keep theme changes scoped. Shared light/dark tokens, Shiki `github-light`/`githu
 | Command or check | Meaning |
 | --- | --- |
 | `npm run docs:typecheck` | Guarded declaration repair followed by strict tooling/script checking. |
-| `node scripts/check-course.mjs` | Validate metadata, paired pages, formats, anchors and roster conventions. |
+| `node scripts/check-course.mjs` | Validate metadata, paired pages, formats, anchors, roster conventions and Mermaid fence rendering. |
 | `node scripts/check-course.mjs --manifest` | Print planned asset destinations, explicitly unverified; performs no upload. |
 | `node scripts/check-course.mjs --production` | Require approved sessions and configured Release URLs for every declared PDF; no remote availability test. An empty publication registry is valid. |
 | `node scripts/update-team-readme.mjs --check` | Read-only check that the bounded README team section matches shared data. |

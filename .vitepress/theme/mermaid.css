@@ -1,0 +1,8 @@
+.course-mermaid { margin: 24px 0; padding: 16px; border: 1px solid var(--course-line); border-radius: 4px; background: var(--vp-code-block-bg); color: var(--course-ink); }
+.course-mermaid-diagram { overflow-x: auto; overscroll-behavior: contain; }
+.course-mermaid-diagram svg { display: block; margin-inline: auto; max-width: 100%; height: auto; }
+.vp-doc .course-mermaid-status, .vp-doc .course-mermaid-error { margin: 0; color: var(--course-muted); font-size: 13px; line-height: 1.9; }
+.vp-doc .course-mermaid-error { color: var(--vp-c-danger-1); }
+.course-mermaid-status + .course-mermaid-source { margin-top: 12px; }
+.vp-doc .course-mermaid-source, html[dir='rtl'] .vp-doc .course-mermaid-source { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font-size: 13px; line-height: 1.7; overflow-x: auto; text-align: left; direction: ltr; }
+.vp-doc .course-mermaid-source code { display: block; background: transparent; color: inherit; font-family: var(--vp-font-family-mono); font-size: inherit; }

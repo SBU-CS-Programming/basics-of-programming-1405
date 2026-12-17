@@ -7,10 +7,13 @@ import { createMarkdownRenderer } from 'vitepress'
 
 const root = new URL('../', import.meta.url)
 const source = await readFile(new URL('.vitepress/course.ts', root), 'utf8')
+const mermaidSource = await readFile(new URL('.vitepress/mermaid.ts', root), 'utf8')
 const courseUrl = `data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source)).toString('base64')}`
+const mermaidUrl = `data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(mermaidSource)).toString('base64')}`
 /** @type {typeof import('../.vitepress/course')} */
 const course = await import(courseUrl)
-const md = await createMarkdownRenderer(fileURLToPath(root))
+const { mermaidMarkdown } = await import(mermaidUrl)
+const md = await createMarkdownRenderer(fileURLToPath(root), { config: mermaidMarkdown })
 /** @type {Map<string, { level: string, title: string, id: string | null }[]>} */
 const structures = new Map()
 const { courseSessions, coursePath, sessionNumber, sessionPage, sessionResources, materialTypes, resourceTypes, sessionResourceValue, sessionResourceContent, courseRepository } = course
@@ -45,6 +48,13 @@ for (const language of courseLanguages) {
 }
 assert.deepEqual(course.courseTeam.assistants.map(person => person.url), sourceOrder, 'Localization must not mutate the roster')
 console.log('PASS: localized team names, role separation, profile uniqueness and independent surname sorting.')
+const mermaidHtml = md.render('```mermaid\nflowchart TD\n  A["شروع"] --> B["پایان"]\n```', {})
+assert.match(mermaidHtml, /^<CourseMermaid source="flowchart%20TD[^"]+" \/>\s*$/, 'Mermaid fences must render through the shared component')
+assert(mermaidHtml.includes(encodeURIComponent('شروع')), 'Mermaid sources must be encoded safely for Vue templates')
+const plainFence = md.render('```text\nplain\n```', {})
+assert.doesNotMatch(plainFence, /CourseMermaid/, 'Ordinary fences must remain code blocks')
+assert.match(plainFence, /plain/, 'Ordinary fences must keep their content')
+console.log('PASS: Mermaid fences render through the shared component while ordinary fences remain code blocks.')
 const local = process.argv.includes('--local')
 const production = process.argv.includes('--production')
 const manifest = process.argv.includes('--manifest')

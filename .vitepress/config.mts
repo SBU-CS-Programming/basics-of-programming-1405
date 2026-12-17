@@ -4,6 +4,7 @@ import { availableLocalPdfFiles, localPdfPlugin, finishPdfBuild } from './local-
 import { pdfjsAssets } from './pdfjs-assets'
 import { copyReleasePdfs } from './release-pdfs'
 import { excludedSessionPages } from './session-pages'
+import { mermaidMarkdown } from './mermaid'
 
 const localPdfPreview = process.env.COURSE_LOCAL_PDFS === '1'
 const releasePdfPreview = !localPdfPreview && process.env.COURSE_RELEASE_PDFS === '1'
@@ -84,6 +85,9 @@ export default defineConfigWithTheme<DefaultTheme.Config & { localPdfPreview?: b
   ignoreDeadLinks: false,
   markdown: {
     theme: { light: 'github-light', dark: 'github-dark' },
+    config(md) {
+      mermaidMarkdown(md)
+    },
     codeTransformers: [{
       name: 'course-comment-contrast',
       preprocess(_code, options) {

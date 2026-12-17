@@ -27,4 +27,6 @@ The form shows the published path for each language, for example `sessions/s03-c
 
 You can import Markdown under any source filename. **Download Markdown** exports the page the form generates. The default download name matches the resource type, such as `workshop.md` or `weekly-questions.md`. You can type your own filename ending in `.md` for the downloaded copy. Use the two languages’ folders or distinct download names when saving both copies in the same place.
 
+Fenced code blocks with the `mermaid` language render as diagrams on the site. Write diagram labels in the page language and check both themes after publishing.
+
 [Persian guide](session-publisher.fa.md) · [Maintenance guide](maintenance.md)

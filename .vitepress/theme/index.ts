@@ -7,6 +7,7 @@ import CourseTeam from './CourseTeam.vue'
 import CourseSessionHeader from './CourseSessionHeader.vue'
 import CourseSessionMaterials from './CourseSessionMaterials.vue'
 import CoursePdfResource from './CoursePdfResource.vue'
+import CourseMermaid from './CourseMermaid.vue'
 import './style.css'
 
 export default {
@@ -19,5 +20,6 @@ export default {
     app.component('CourseSessionHeader', CourseSessionHeader)
     app.component('CourseSessionMaterials', CourseSessionMaterials)
     app.component('CoursePdfResource', CoursePdfResource)
+    app.component('CourseMermaid', CourseMermaid)
   }
 } satisfies Theme

@@ -27,6 +27,7 @@
   "homepage": "https://github.com/sbu-cs-programming/basics-of-programming-1405#readme",
   "devDependencies": {
     "@types/node": "24.19.2",
+    "mermaid": "11.17.2",
     "pdfjs-dist": "6.2.108",
     "typescript": "5.9.3",
     "vitepress": "^1.6.4"

@@ -18,6 +18,7 @@ export const courseLocales = {
     pages: { course: 'Course', schedule: 'Session library', resources: 'Learning guide', team: 'Course Team' },
     session: { notes: 'Session notes', materials: 'Materials', read: 'Read online', missing: 'Not provided', label: 'Session', breadcrumb: 'Session navigation' },
     pdf: { language: 'Reading language', reader: 'Read online', downloads: 'Downloads', download: 'Download', open: 'Open PDF in a new tab', fallback: 'If the PDF does not appear, open it in a new tab or use a download link below.', unavailable: 'No PDF version is available here.' },
+    diagram: { label: 'Diagram', loading: 'Rendering diagram…', error: 'The diagram could not be rendered. Showing its source instead.' },
     team: { instructor: 'Course Instructor', headTA: 'Head Teaching Assistant', assistants: 'Teaching Assistants', sorting: 'Team members are listed in alphabetical order by surname.', profile: 'GitHub profile', profileLabel: 'GitHub profile of', footerNavigation: 'Course team and repository', repository: 'GitHub Repository' },
     materialNames: ['Presentation', 'Instructor’s PDF', 'Cheat sheet', 'Workshop questions', 'Workshop solutions', 'Weekly questions', 'Weekly solutions']
   },
@@ -33,6 +34,7 @@ export const courseLocales = {
     pages: { course: 'درس', schedule: 'مجموعهٔ جلسه‌ها', resources: 'راهنمای یادگیری', team: 'تیم درس' },
     session: { notes: 'یادداشت‌های جلسه', materials: 'منابع جلسه', read: 'مطالعه در وب', missing: 'ارائه نشده', label: 'جلسه', breadcrumb: 'مسیر جلسه' },
     pdf: { language: 'زبان مطالعه', reader: 'مطالعه در وب', downloads: 'دریافت فایل', download: 'دریافت', open: 'باز کردن پی‌دی‌اف در زبانهٔ جدید', fallback: 'اگر پی‌دی‌اف نمایش داده نشد، آن را در زبانهٔ جدید باز کنید یا از پیوندهای دریافت فایل استفاده کنید.', unavailable: 'در اینجا نسخه‌ای از پی‌دی‌اف در دسترس نیست.' },
+    diagram: { label: 'نمودار', loading: 'در حال رسم نمودار…', error: 'رسم نمودار ممکن نشد. کد منبع آن نمایش داده می‌شود.' },
     team: { instructor: 'استاد درس', headTA: 'سرپرست دستیاران آموزشی', assistants: 'دستیاران آموزشی', sorting: 'اعضای تیم بر اساس ترتیب الفبایی نام خانوادگی مرتب شده‌اند.', profile: 'پروفایل گیت‌هاب', profileLabel: 'پروفایل گیت‌هابِ', footerNavigation: 'تیم درس و مخزن', repository: 'مخزن گیت‌هاب' },
     materialNames: ['ارائهٔ جلسه', 'پی‌دی‌اف استاد', 'خلاصهٔ نکات', 'پرسش‌های کارگاه', 'پاسخ کارگاه', 'پرسش‌های هفتگی', 'پاسخ‌های هفتگی']
   }
