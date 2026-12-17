@@ -99,6 +99,11 @@ export default defineConfigWithTheme<DefaultTheme.Config & { localPdfPreview?: b
       }
     }]
   },
+  transformHead({ pageData }) {
+    // Preload the Persian webfont only where it is used; Latin pages keep the system stack.
+    if (!pageData.relativePath.startsWith('fa/')) return []
+    return [['link', { rel: 'preload', href: `${courseBase}fonts/vazirmatn/Vazirmatn-Variable.woff2`, as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }]]
+  },
   transformPageData(pageData) {
     // Discard old per-page pager overrides as well as VitePress's automatic chain.
     const { prev, next, ...frontmatter } = pageData.frontmatter

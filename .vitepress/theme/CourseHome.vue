@@ -42,7 +42,7 @@ const text = computed(() => language.value === 'fa' ? {
         <p class="course-description">{{ text.intro }}</p>
         <a class="course-text-link" href="#session-library">{{ course.sessionLibrary }} <span class="course-arrow" aria-hidden="true">↓</span></a>
       </div>
-      <img class="course-logo" :src="withBase(courseLogo.src)" :alt="courseLogo.alt" width="1254" height="1254" />
+      <img class="course-logo" :src="withBase(courseLogo.src)" :alt="courseLogo.alt" width="320" height="320" />
     </header>
 
     <section class="course-library" aria-labelledby="session-library">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask, TextLayer } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
+import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { courseLocales, type CourseLanguage } from '../course'
 
 const props = defineProps<{ src: string; label: string; locale: CourseLanguage; language: CourseLanguage }>()
@@ -33,7 +33,14 @@ const failed = ref(false)
 const fullscreen = ref(false)
 const canFullscreen = ref(false)
 const screenError = ref(false)
+const progress = ref(0)
 const ready = computed(() => !loading.value && !failed.value && pageCount.value > 0)
+const statusText = computed(() => {
+  if (screenError.value) return words.value.screenError
+  if (loading.value) return progress.value ? `${words.value.loading} ${progress.value}%` : words.value.loading
+  if (rendering.value) return words.value.rendering
+  return ready.value ? `${words.value.page} ${pageNumber.value} ${words.value.of} ${pageCount.value}` : ''
+})
 const filename = computed(() => props.src.split('/').at(-1)?.split('?')[0])
 let api: typeof import('pdfjs-dist') | undefined
 let loadingTask: PDFDocumentLoadingTask | undefined
@@ -113,14 +120,22 @@ async function load() {
   failed.value = false
   loading.value = true
   rendering.value = false
+  progress.value = 0
   try {
     await previous?.destroy()
-    api ??= await import('pdfjs-dist/legacy/build/pdf.mjs')
+    api ??= await import('pdfjs-dist')
     if (version !== documentVersion) return
     api.GlobalWorkerOptions.workerSrc = workerUrl
     const assets = `${import.meta.env.BASE_URL}assets/pdfjs/`
+    // Range requests fetch only what pages need on GitHub Pages; servers without
+    // byte ranges still fall back to a regular streaming download.
     loadingTask = api.getDocument({ url: props.src, cMapUrl: `${assets}cmaps/`, cMapPacked: true,
-      standardFontDataUrl: `${assets}standard_fonts/`, wasmUrl: `${assets}wasm/`, isEvalSupported: false })
+      standardFontDataUrl: `${assets}standard_fonts/`, wasmUrl: `${assets}wasm/`, isEvalSupported: false,
+      disableStream: true, disableAutoFetch: true, rangeChunkSize: 32_768 })
+    loadingTask.onProgress = ({ loaded, total }) => {
+      if (version !== documentVersion || !total) return
+      progress.value = Math.min(100, Math.round((loaded / total) * 100))
+    }
     const document = await loadingTask.promise
     if (version !== documentVersion) return
     pdf = document
@@ -203,6 +218,6 @@ onBeforeUnmount(() => {
         <button v-if="failed" type="button" @click="load">{{ words.retry }}</button>
       </div>
     </div>
-    <p class="course-pdf-status" role="status" aria-live="polite" aria-atomic="true">{{ screenError ? words.screenError : loading ? words.loading : rendering ? words.rendering : ready ? `${words.page} ${pageNumber} ${words.of} ${pageCount}` : '' }}</p>
+    <p class="course-pdf-status" role="status" aria-live="polite" aria-atomic="true">{{ statusText }}</p>
   </section>
 </template>

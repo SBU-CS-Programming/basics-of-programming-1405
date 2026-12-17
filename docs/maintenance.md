@@ -19,7 +19,7 @@ VitePress uses the repository root as its content source and extends the default
 | [`.vitepress/mermaid.ts`](../.vitepress/mermaid.ts) | Markdown fence adapter that turns `mermaid` blocks into the shared diagram component without Shiki. |
 | [CourseMermaid.vue](../.vitepress/theme/CourseMermaid.vue), [`theme/mermaid.ts`](../.vitepress/theme/mermaid.ts), [`theme/mermaid.css`](../.vitepress/theme/mermaid.css) | Lazy Mermaid rendering, theme/locale updates, source fallback and diagram styling. |
 | `sessions/`, `fa/sessions/` (future approved content) | Paired lesson bodies and resource pages; the initial changeset contains neither tree. |
-| [`public/`](../public/) | Brand assets, self-hosted Vazirmatn font and notices; every file is copied to site output. |
+| [`public/`](../public/) | Brand assets, self-hosted Vazirmatn font and notices; every file is copied to site output. Keep brand images sized for their rendered dimensions so they remain small on every page. |
 | [`examples/`](../examples/) | Small C++ examples included in Markdown. |
 | [`scripts/`](../scripts/), [`tsconfig.json`](../tsconfig.json) | Maintenance commands and strict tooling checks. |
 | [`.github/workflows/site.yml`](../.github/workflows/site.yml) | CI checks and gated Pages artifact/deployment jobs. |
@@ -57,11 +57,11 @@ Use the production build/preview to assess Release URL behavior. Development-ser
 | --- | --- |
 | [CoursePdfResource.vue](../.vitepress/theme/CoursePdfResource.vue) | Resolve available versions, prefer the page language, expose downloads and render an unavailable message when no version exists. |
 | [CoursePdfLanguageSelect.vue](../.vitepress/theme/CoursePdfLanguageSelect.vue) | Keyboard/pointer language selection and popup dismissal. |
-| [CoursePdfViewer.vue](../.vitepress/theme/CoursePdfViewer.vue) | PDF.js canvas/text rendering, page/zoom/fit controls, fullscreen, errors and cleanup. |
+| [CoursePdfViewer.vue](../.vitepress/theme/CoursePdfViewer.vue) | PDF.js generic build canvas/text rendering, range-request loading with `disableStream`/`disableAutoFetch`, loading progress, page/zoom/fit controls, fullscreen, errors and cleanup. |
 | [`.vitepress/pdfjs-assets.ts`](../.vitepress/pdfjs-assets.ts) | Package CMaps, standard fonts, decoders and licensing assets with the site. |
 | [`pdf-viewer.css`](../.vitepress/theme/pdf-viewer.css) | Scoped reader, popup and text-layer styling. |
 
-The reader dynamically imports PDF.js and bundles its worker with Vite. Canvas resolution is bounded for high-density/mobile screens; a separate text layer supports selection. Render/document version checks discard stale asynchronous work, and teardown cancels rendering and removes observers/listeners. Preserve these protections when changing language selection, resize behavior or navigation. Keep original-file links available when rendering fails.
+The reader dynamically imports PDF.js and bundles its worker with Vite. Canvas resolution is bounded for high-density/mobile screens; a separate text layer supports selection. Render/document version checks discard stale asynchronous work, and teardown cancels rendering and removes observers/listeners. The viewer disables streaming and background auto-fetching so GitHub Pages byte-range requests load only the chunks needed for the requested pages; servers without byte ranges fall back to a regular download. Loading progress is announced in the localized status line. Preserve these protections when changing language selection, resize behavior or navigation. Keep original-file links available when rendering fails.
 
 PDF.js assets are served from the site rather than a viewer CDN. Keep the worker/API versions aligned and distribute the full PDF.js license together with CMap/font/decoder notices. A dependency update must verify text-layer CSS compatibility, rendering, selection, errors, downloads, fullscreen and rapid resource changes.
 
@@ -69,7 +69,7 @@ All eight resource keys accept PDFs. The PDF-only categories `presentation`, `in
 
 Supply each available language only. Use the versioned basename in `file` and the exact verified asset URL from the `course-materials-1405` Release in `release`. The filename pattern is `cpp-1405-1406-<session-slug>-<resource-key>-<en|fa>[-experimental]-v<number>.pdf`.
 
-Download links use the configured `release` URLs. For the PDF.js reader, the publishing build downloads the approved PDFs into `materials/release/` in the Pages artifact so the browser can read them from the site origin. Keep PDF binaries out of the Git tree and `public/`. Missing Release URLs produce unavailable-resource messages.
+Download links use the configured `release` URLs. For the PDF.js reader, the publishing build downloads the approved PDFs into `materials/release/` in the Pages artifact so the browser can read them from the site origin. Downloads run concurrently with bounded workers and duplicate URLs are fetched once. Keep PDF binaries out of the Git tree and `public/`. Missing Release URLs produce unavailable-resource messages.
 
 ## Dependencies and type checking
 
