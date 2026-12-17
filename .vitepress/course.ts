@@ -185,7 +185,8 @@ export const courseSessions: CourseSession[] = [
           }
         }
       },
-      "weekly-questions": true
+      "weekly-questions": true,
+      "weekly-solutions": true
     }
   },
   {
