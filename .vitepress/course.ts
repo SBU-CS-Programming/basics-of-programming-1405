@@ -266,6 +266,26 @@ export const courseSessions: CourseSession[] = [
         }
       }
     }
+  },
+  {
+    "path": "/sessions/s06-loops-and-debugging",
+    "status": "approved",
+    "title": {
+      "fa": "حلقه‌ها و خطایابی",
+      "en": "Loops and Debugging"
+    },
+    "summary": {
+      "fa": "با ساختارهای تکرار در C++‎ آشنا شوید، حلقه‌های مناسب بسازید و خطاهای منطقی و اجرایی برنامه را به‌کمک دیباگر پیدا و برطرف کنید.",
+      "en": "Master repetition constructs in C++, build effective loops, and use debugging tools to locate and fix runtime and logic errors."
+    },
+    "materials": {
+      "presentation": {
+        "en": {
+          "file": "cpp-1405-1406-s06-loops-and-debugging-presentation-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s06-loops-and-debugging-presentation-en-v1.pdf"
+        }
+      }
+    }
   }
 ]
 
