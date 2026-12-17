@@ -6,3 +6,20 @@
 .course-mermaid-status + .course-mermaid-source { margin-top: 12px; }
 .vp-doc .course-mermaid-source, html[dir='rtl'] .vp-doc .course-mermaid-source { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font-size: 13px; line-height: 1.7; overflow-x: auto; text-align: left; direction: ltr; }
 .vp-doc .course-mermaid-source code { display: block; background: transparent; color: inherit; font-family: var(--vp-font-family-mono); font-size: inherit; }
+/* Mermaid sizes HTML labels for 16px text with 1.5 line-height. VitePress's
+   `.vp-doc p` and Persian body line-height rules otherwise leak into the
+   foreignObject label and clip wrapped text. */
+.vp-doc .course-mermaid-diagram svg foreignObject,
+html[lang='fa'] .vp-doc .course-mermaid-diagram svg foreignObject { line-height: 1.5; }
+.vp-doc .course-mermaid-diagram svg foreignObject p,
+.vp-doc .course-mermaid-diagram svg foreignObject .nodeLabel,
+.vp-doc .course-mermaid-diagram svg foreignObject .edgeLabel,
+html[lang='fa'] .vp-doc .course-mermaid-diagram svg foreignObject p { margin: 0; font-size: inherit; line-height: 1.5; }
+/* Code-like labels inside RTL pages keep left-to-right operator/comma order,
+   while labels beginning with Persian text retain RTL layout. */
+.vp-doc .course-mermaid-diagram svg foreignObject > div,
+.vp-doc .course-mermaid-diagram svg foreignObject p,
+.vp-doc .course-mermaid-diagram svg foreignObject .nodeLabel,
+html[lang='fa'] .vp-doc .course-mermaid-diagram svg foreignObject > div,
+html[lang='fa'] .vp-doc .course-mermaid-diagram svg foreignObject p,
+html[lang='fa'] .vp-doc .course-mermaid-diagram svg foreignObject .nodeLabel { unicode-bidi: plaintext; }

@@ -64,7 +64,7 @@ flowchart TD
     D3 -->|"بله"| P6["dist = -dist"]
     D3 -->|"خیر"| D4{"dist < minDist"}
     P6 --> D4
-    D4 -->|"بله"| P7["minDist = dist, best = x"]
+    D4 -->|"بله"| P7["minDist = dist,<br/>best = x"]
     D4 -->|"خیر"| P8["i = i + 1"]
     P7 --> P8
     P8 --> D2
@@ -151,7 +151,7 @@ flowchart TD
     P1 --> D1{"num < b"}
     D1 -->|"بله"| P2["temp = num, rev = 0"]
     P2 --> D2{"temp > 0"}
-    D2 -->|"بله"| P3["rev = rev * 10 + (temp mod 10)"]
+    D2 -->|"بله"| P3["rev = rev * 10 +<br/>(temp mod 10)"]
     P3 --> P4["temp = temp div 10"]
     P4 --> D2
     D2 -->|"خیر"| D3{"rev == num"}
@@ -188,10 +188,10 @@ End
 ```mermaid
 flowchart TD
     S(["شروع"]) --> I1[/"ورودی: a, b"/]
-    I1 --> P1["product = 1, num = a + 1"]
+    I1 --> P1["product = 1,<br/>num = a + 1"]
     P1 --> D1{"num < b"}
     D1 -->|"بله"| D2{"num mod 17 != 0"}
-    D2 -->|"بله"| P2["product = product * num"]
+    D2 -->|"بله"| P2["product =<br/>product * num"]
     P2 --> P3["num = num + 1"]
     D2 -->|"خیر"| P3
     P3 --> D1
@@ -227,16 +227,16 @@ flowchart TD
     I1 --> P1["dec = 0, power = 1"]
     P1 --> D1{"n > 0"}
     D1 -->|"بله"| P2["digit = n mod 10"]
-    P2 --> P3["dec = dec + digit * power"]
-    P3 --> P4["power = power * 8, n = n div 10"]
+    P2 --> P3["dec = dec +<br/>digit * power"]
+    P3 --> P4["power = power * 8,<br/>n = n div 10"]
     P4 --> D1
     D1 -->|"خیر"| P5["hex = ''"]
     P5 --> D2{"dec > 0"}
     D2 -->|"بله"| P6["rem = dec mod 16"]
     P6 --> D3{"rem < 10"}
-    D3 -->|"بله"| P7["ch = کاراکتر رقم rem"]
-    D3 -->|"خیر"| P8["ch = حرف 'A' تا 'F' متناظر با 10 تا 15"]
-    P7 --> P9["hex = ch + hex, dec = dec div 16"]
+    D3 -->|"بله"| P7["ch = کاراکتر<br/>رقم rem"]
+    D3 -->|"خیر"| P8["ch = حرف 'A' تا 'F'<br/>متناظر با 10 تا 15"]
+    P7 --> P9["hex = ch + hex,<br/>dec = dec div 16"]
     P8 --> P9
     P9 --> D2
     D2 -->|"خیر"| O1[/"چاپ hex"/]
@@ -327,15 +327,15 @@ flowchart TD
     S(["شروع"]) --> I1[/"ورودی: n"/]
     I1 --> P1["temp = n, count = 0"]
     P1 --> D1{"temp > 0"}
-    D1 -->|"بله"| P2["count = count + 1, temp = temp div 10"]
+    D1 -->|"بله"| P2["count = count + 1,<br/>temp = temp div 10"]
     P2 --> D1
     D1 -->|"خیر"| P3["temp = n, sum = 0"]
     P3 --> D2{"temp > 0"}
-    D2 -->|"بله"| P4["digit = temp mod 10, p = 1, j = 1"]
+    D2 -->|"بله"| P4["digit = temp mod 10,<br/>p = 1, j = 1"]
     P4 --> D3{"j <= count"}
-    D3 -->|"بله"| P5["p = p * digit, j = j + 1"]
+    D3 -->|"بله"| P5["p = p * digit,<br/>j = j + 1"]
     P5 --> D3
-    D3 -->|"خیر"| P6["sum = sum + p, temp = temp div 10"]
+    D3 -->|"خیر"| P6["sum = sum + p,<br/>temp = temp div 10"]
     P6 --> D2
     D2 -->|"خیر"| D4{"sum == n"}
     D4 -->|"بله"| O1[/"چاپ 'YES'"/]
@@ -386,8 +386,8 @@ flowchart TD
     P1 --> D1{"num < b"}
     D1 -->|"بله"| D2{"num > 1"}
     D2 -->|"خیر"| P5["num = num + 1"]
-    D2 -->|"بله"| P2["isPrime = true, d = 2"]
-    P2 --> D3{"d * d <= num and isPrime"}
+    D2 -->|"بله"| P2["isPrime = true,<br/>d = 2"]
+    P2 --> D3{"d * d <= num<br/>and isPrime"}
     D3 -->|"بله"| D4{"num mod d == 0"}
     D4 -->|"بله"| P3["isPrime = false"]
     P3 --> P4["d = d + 1"]
@@ -434,7 +434,7 @@ flowchart TD
     I1 --> P1["i = 1"]
     P1 --> D1{"i <= t"}
     D1 -->|"بله"| I2[/"ورودی: n, k"/]
-    I2 --> P2["ans = k + ((k - 1) div (n - 1))"]
+    I2 --> P2["ans = k +<br/>((k - 1) div (n - 1))"]
     P2 --> O1[/"چاپ ans"/]
     O1 --> P3["i = i + 1"]
     P3 --> D1
@@ -465,17 +465,17 @@ End
 ```mermaid
 flowchart TD
     S(["شروع"]) --> I1[/"ورودی: n"/]
-    I1 --> P1["totalOnes = 0, curGain = 0, maxGain = 0, i = 1"]
+    I1 --> P1["totalOnes = 0,<br/>curGain = 0,<br/>maxGain = 0, i = 1"]
     P1 --> D1{"i <= n"}
     D1 -->|"بله"| I2[/"ورودی: x"/]
     I2 --> D2{"x == 1"}
-    D2 -->|"بله"| P2["totalOnes = totalOnes + 1, gain = -1"]
+    D2 -->|"بله"| P2["totalOnes = totalOnes + 1,<br/>gain = -1"]
     D2 -->|"خیر"| P3["gain = 1"]
     P2 --> D3{"i == 1"}
     P3 --> D3
-    D3 -->|"بله"| P4["curGain = gain, maxGain = gain"]
+    D3 -->|"بله"| P4["curGain = gain,<br/>maxGain = gain"]
     D3 -->|"خیر"| D4{"curGain + gain > gain"}
-    D4 -->|"بله"| P5["curGain = curGain + gain"]
+    D4 -->|"بله"| P5["curGain =<br/>curGain + gain"]
     D4 -->|"خیر"| P6["curGain = gain"]
     P5 --> D5{"curGain > maxGain"}
     P6 --> D5
@@ -484,7 +484,7 @@ flowchart TD
     P7 --> P8
     P4 --> P8
     P8 --> D1
-    D1 -->|"خیر"| O1[/"چاپ totalOnes + maxGain"/]
+    D1 -->|"خیر"| O1[/"چاپ<br/>totalOnes + maxGain"/]
     O1 --> E(["پایان"])
 ```
 
@@ -533,22 +533,22 @@ End
 ```mermaid
 flowchart TD
     S(["شروع"]) --> I1[/"ورودی: n"/]
-    I1 --> P1["dpRest = 0, dpContest = 0, dpGym = 0, INF = 1000, i = 1"]
+    I1 --> P1["dpRest = 0,<br/>dpContest = 0, dpGym = 0,<br/>INF = 1000, i = 1"]
     P1 --> D1{"i <= n"}
     D1 -->|"بله"| I2[/"ورودی: a"/]
-    I2 --> P2["minAll = کمترین بین dpRest و dpContest و dpGym"]
+    I2 --> P2["minAll = کمترین بین<br/>dpRest و dpContest و dpGym"]
     P2 --> P3["nextRest = minAll + 1"]
     P3 --> D2{"a == 1 or a == 3"}
-    D2 -->|"بله"| P4["nextContest = کمترین بین dpRest و dpGym"]
+    D2 -->|"بله"| P4["nextContest = کمترین بین<br/>dpRest و dpGym"]
     D2 -->|"خیر"| P5["nextContest = INF"]
     P4 --> D3{"a == 2 or a == 3"}
     P5 --> D3
-    D3 -->|"بله"| P6["nextGym = کمترین بین dpRest و dpContest"]
+    D3 -->|"بله"| P6["nextGym = کمترین بین<br/>dpRest و dpContest"]
     D3 -->|"خیر"| P7["nextGym = INF"]
-    P6 --> P8["dpRest = nextRest, dpContest = nextContest, dpGym = nextGym, i = i + 1"]
+    P6 --> P8["dpRest = nextRest,<br/>dpContest = nextContest,<br/>dpGym = nextGym, i = i + 1"]
     P7 --> P8
     P8 --> D1
-    D1 -->|"خیر"| P9["ans = کمترین بین dpRest و dpContest و dpGym"]
+    D1 -->|"خیر"| P9["ans = کمترین بین<br/>dpRest و dpContest و dpGym"]
     P9 --> O1[/"چاپ ans"/]
     O1 --> E(["پایان"])
 ```

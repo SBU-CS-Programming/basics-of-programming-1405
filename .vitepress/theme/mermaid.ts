@@ -63,9 +63,14 @@ export function renderMermaidDiagram(id: string, source: string, dark: boolean):
   const task = async () => {
     const module = await import('mermaid')
     mermaidApi ??= module.default
-    if (document.fonts) await document.fonts.ready
     const styles = getComputedStyle(document.documentElement)
     const fontFamily = styles.getPropertyValue('--vp-font-family-base').trim() || 'sans-serif'
+    if (document.fonts) {
+      await document.fonts.ready
+      const primaryFamily = fontFamily.split(',')[0].trim()
+      await document.fonts.load(`16px ${primaryFamily}`, source).catch(() => undefined)
+      await document.fonts.ready
+    }
     mermaidApi.initialize({
       startOnLoad: false,
       securityLevel: 'strict',

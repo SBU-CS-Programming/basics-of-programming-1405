@@ -64,7 +64,7 @@ flowchart TD
     D3 -->|"Yes"| P6["dist = -dist"]
     D3 -->|"No"| D4{"dist < minDist"}
     P6 --> D4
-    D4 -->|"Yes"| P7["minDist = dist, best = x"]
+    D4 -->|"Yes"| P7["minDist = dist,<br/>best = x"]
     D4 -->|"No"| P8["i = i + 1"]
     P7 --> P8
     P8 --> D2
@@ -151,7 +151,7 @@ flowchart TD
     P1 --> D1{"num < b"}
     D1 -->|"Yes"| P2["temp = num, rev = 0"]
     P2 --> D2{"temp > 0"}
-    D2 -->|"Yes"| P3["rev = rev * 10 + (temp mod 10)"]
+    D2 -->|"Yes"| P3["rev = rev * 10 +<br/>(temp mod 10)"]
     P3 --> P4["temp = temp div 10"]
     P4 --> D2
     D2 -->|"No"| D3{"rev == num"}
@@ -188,10 +188,10 @@ Initialize `product = 1`. Iterate `num` from `a + 1` to `b - 1`; whenever `num` 
 ```mermaid
 flowchart TD
     S(["Start"]) --> I1[/"Input a, b"/]
-    I1 --> P1["product = 1, num = a + 1"]
+    I1 --> P1["product = 1,<br/>num = a + 1"]
     P1 --> D1{"num < b"}
     D1 -->|"Yes"| D2{"num mod 17 != 0"}
-    D2 -->|"Yes"| P2["product = product * num"]
+    D2 -->|"Yes"| P2["product =<br/>product * num"]
     P2 --> P3["num = num + 1"]
     D2 -->|"No"| P3
     P3 --> D1
@@ -227,16 +227,16 @@ flowchart TD
     I1 --> P1["dec = 0, power = 1"]
     P1 --> D1{"n > 0"}
     D1 -->|"Yes"| P2["digit = n mod 10"]
-    P2 --> P3["dec = dec + digit * power"]
-    P3 --> P4["power = power * 8, n = n div 10"]
+    P2 --> P3["dec = dec +<br/>digit * power"]
+    P3 --> P4["power = power * 8,<br/>n = n div 10"]
     P4 --> D1
     D1 -->|"No"| P5["hex = ''"]
     P5 --> D2{"dec > 0"}
     D2 -->|"Yes"| P6["rem = dec mod 16"]
     P6 --> D3{"rem < 10"}
-    D3 -->|"Yes"| P7["ch = digit character of rem"]
-    D3 -->|"No"| P8["ch = letter 'A'..'F' for 10..15"]
-    P7 --> P9["hex = ch + hex, dec = dec div 16"]
+    D3 -->|"Yes"| P7["ch = digit character<br/>of rem"]
+    D3 -->|"No"| P8["ch = letter 'A'..'F'<br/>for 10..15"]
+    P7 --> P9["hex = ch + hex,<br/>dec = dec div 16"]
     P8 --> P9
     P9 --> D2
     D2 -->|"No"| O1[/"Print hex"/]
@@ -327,15 +327,15 @@ flowchart TD
     S(["Start"]) --> I1[/"Input n"/]
     I1 --> P1["temp = n, count = 0"]
     P1 --> D1{"temp > 0"}
-    D1 -->|"Yes"| P2["count = count + 1, temp = temp div 10"]
+    D1 -->|"Yes"| P2["count = count + 1,<br/>temp = temp div 10"]
     P2 --> D1
     D1 -->|"No"| P3["temp = n, sum = 0"]
     P3 --> D2{"temp > 0"}
-    D2 -->|"Yes"| P4["digit = temp mod 10, p = 1, j = 1"]
+    D2 -->|"Yes"| P4["digit = temp mod 10,<br/>p = 1, j = 1"]
     P4 --> D3{"j <= count"}
-    D3 -->|"Yes"| P5["p = p * digit, j = j + 1"]
+    D3 -->|"Yes"| P5["p = p * digit,<br/>j = j + 1"]
     P5 --> D3
-    D3 -->|"No"| P6["sum = sum + p, temp = temp div 10"]
+    D3 -->|"No"| P6["sum = sum + p,<br/>temp = temp div 10"]
     P6 --> D2
     D2 -->|"No"| D4{"sum == n"}
     D4 -->|"Yes"| O1[/"Print 'YES'"/]
@@ -386,8 +386,8 @@ flowchart TD
     P1 --> D1{"num < b"}
     D1 -->|"Yes"| D2{"num > 1"}
     D2 -->|"No"| P5["num = num + 1"]
-    D2 -->|"Yes"| P2["isPrime = true, d = 2"]
-    P2 --> D3{"d * d <= num and isPrime"}
+    D2 -->|"Yes"| P2["isPrime = true,<br/>d = 2"]
+    P2 --> D3{"d * d <= num<br/>and isPrime"}
     D3 -->|"Yes"| D4{"num mod d == 0"}
     D4 -->|"Yes"| P3["isPrime = false"]
     P3 --> P4["d = d + 1"]
@@ -434,7 +434,7 @@ flowchart TD
     I1 --> P1["i = 1"]
     P1 --> D1{"i <= t"}
     D1 -->|"Yes"| I2[/"Input n, k"/]
-    I2 --> P2["ans = k + ((k - 1) div (n - 1))"]
+    I2 --> P2["ans = k +<br/>((k - 1) div (n - 1))"]
     P2 --> O1[/"Print ans"/]
     O1 --> P3["i = i + 1"]
     P3 --> D1
@@ -465,17 +465,17 @@ Flipping a segment `[i, j]` converts every `0` into `1` (`+1` gain) and every `1
 ```mermaid
 flowchart TD
     S(["Start"]) --> I1[/"Input n"/]
-    I1 --> P1["totalOnes = 0, curGain = 0, maxGain = 0, i = 1"]
+    I1 --> P1["totalOnes = 0,<br/>curGain = 0,<br/>maxGain = 0, i = 1"]
     P1 --> D1{"i <= n"}
     D1 -->|"Yes"| I2[/"Input x"/]
     I2 --> D2{"x == 1"}
-    D2 -->|"Yes"| P2["totalOnes = totalOnes + 1, gain = -1"]
+    D2 -->|"Yes"| P2["totalOnes = totalOnes + 1,<br/>gain = -1"]
     D2 -->|"No"| P3["gain = 1"]
     P2 --> D3{"i == 1"}
     P3 --> D3
-    D3 -->|"Yes"| P4["curGain = gain, maxGain = gain"]
+    D3 -->|"Yes"| P4["curGain = gain,<br/>maxGain = gain"]
     D3 -->|"No"| D4{"curGain + gain > gain"}
-    D4 -->|"Yes"| P5["curGain = curGain + gain"]
+    D4 -->|"Yes"| P5["curGain =<br/>curGain + gain"]
     D4 -->|"No"| P6["curGain = gain"]
     P5 --> D5{"curGain > maxGain"}
     P6 --> D5
@@ -484,7 +484,7 @@ flowchart TD
     P7 --> P8
     P4 --> P8
     P8 --> D1
-    D1 -->|"No"| O1[/"Print totalOnes + maxGain"/]
+    D1 -->|"No"| O1[/"Print<br/>totalOnes + maxGain"/]
     O1 --> E(["End"])
 ```
 
@@ -533,22 +533,22 @@ Maintain three streaming variables representing the minimum rest days up to toda
 ```mermaid
 flowchart TD
     S(["Start"]) --> I1[/"Input n"/]
-    I1 --> P1["dpRest = 0, dpContest = 0, dpGym = 0, INF = 1000, i = 1"]
+    I1 --> P1["dpRest = 0,<br/>dpContest = 0, dpGym = 0,<br/>INF = 1000, i = 1"]
     P1 --> D1{"i <= n"}
     D1 -->|"Yes"| I2[/"Input a"/]
-    I2 --> P2["minAll = smallest of dpRest, dpContest, dpGym"]
+    I2 --> P2["minAll = smallest of<br/>dpRest, dpContest, dpGym"]
     P2 --> P3["nextRest = minAll + 1"]
     P3 --> D2{"a == 1 or a == 3"}
-    D2 -->|"Yes"| P4["nextContest = smallest of dpRest, dpGym"]
+    D2 -->|"Yes"| P4["nextContest = smallest of<br/>dpRest, dpGym"]
     D2 -->|"No"| P5["nextContest = INF"]
     P4 --> D3{"a == 2 or a == 3"}
     P5 --> D3
-    D3 -->|"Yes"| P6["nextGym = smallest of dpRest, dpContest"]
+    D3 -->|"Yes"| P6["nextGym = smallest of<br/>dpRest, dpContest"]
     D3 -->|"No"| P7["nextGym = INF"]
-    P6 --> P8["dpRest = nextRest, dpContest = nextContest, dpGym = nextGym, i = i + 1"]
+    P6 --> P8["dpRest = nextRest,<br/>dpContest = nextContest,<br/>dpGym = nextGym, i = i + 1"]
     P7 --> P8
     P8 --> D1
-    D1 -->|"No"| P9["ans = smallest of dpRest, dpContest, dpGym"]
+    D1 -->|"No"| P9["ans = smallest of<br/>dpRest, dpContest, dpGym"]
     P9 --> O1[/"Print ans"/]
     O1 --> E(["End"])
 ```
