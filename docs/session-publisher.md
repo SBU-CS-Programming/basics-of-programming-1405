@@ -29,4 +29,12 @@ You can import Markdown under any source filename. **Download Markdown** exports
 
 Fenced code blocks with the `mermaid` language render as diagrams on the site. Write diagram labels in the page language and check both themes after publishing.
 
+## Removing resources or a session
+
+You can remove published content from the form without editing files by hand.
+
+- **Remove a resource:** select the session, clear the checkbox of the resource you want to remove, and click **Check and prepare**. The review list marks deleted files with `−`. Publishing removes the resource from `.vitepress/course.ts` and deletes its Persian and English pages. Solutions require their matching questions, so to remove the questions resource you must also clear its solutions resource; the checklist flags this dependency otherwise.
+- **Remove a whole session:** select the session, enable **Remove this session completely**, and click **Check and prepare**. Publishing deletes the overview and all resource pages in both languages, removes any extra files beneath that session's folders, and removes the session entry from `courseSessions`. Page numbers and sidebar entries are derived from the registry, so remaining sessions stay consistent.
+- The checker runs `check-course.mjs`, TypeScript and a test build against the deletion before you can publish, and the confirmation prompt and file list show exactly what will be removed. PDF binaries stay in the annual GitHub Release; the form removes site references and repository pages, not Release uploads. Delete or replace Release assets manually if needed.
+
 [Persian guide](session-publisher.fa.md) · [Maintenance guide](maintenance.md)

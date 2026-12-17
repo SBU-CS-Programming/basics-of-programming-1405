@@ -129,6 +129,8 @@ The local Session Publisher prepares session pages and updates the registry from
 
 The released PDF files are uploaded in GitHub. The form verifies them, validates the course content, builds a preview, and publishes the reviewed session files from a separate checkout of `main`. Use the [English guide](session-publisher.md) or the [Persian guide](session-publisher.fa.md) for the walkthrough.
 
+The form can also remove content. Clearing a published resource checkbox or enabling whole-session removal produces a plan with explicit deletions instead of only file additions/updates. The server scans the session folder in both locales, deletes those files in the temporary checkout, updates or removes the `courseSessions` entry (including removing the optional `notes` property when needed), stages additions, updates and deletions together with `git add -A`, and runs `check-course.mjs --production`, TypeScript and VitePress build before offering the commit. The commit message distinguishes session removal (`docs(sessions): remove <slug>`), resource removal (`docs(sessions): update <slug>`) and normal publication. Release binaries are never deleted by the form; only repository files and links are removed.
+
 ## Release preparation and publication
 
 Use this sequence only with the required code-review and material-publication authorization:

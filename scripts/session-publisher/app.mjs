@@ -1,7 +1,7 @@
 import { errorMessage, msg, PublisherError, translate } from './messages.mjs'
 import { isMarkdownName, languages, pagePath, pdfVersion, sessionPrefix, slugPattern, suggestedPdfName, suggestedSlug } from './naming.mjs'
 import { resourceReady, resourceText, text, withPdfReader } from './markdown.mjs'
-import { changesSolution, draftFormat, includesMarkdown, includesPdf, publishedFormat, publishedMaterial, publishedPdf } from './formats.mjs'
+import { changesSolution, draftFormat, includesMarkdown, includesPdf, publishedFormat, publishedMaterial, publishedPdf, resourceSelected } from './formats.mjs'
 
 const get = id => document.getElementById(id)
 const storageKey = 'sbu-session-publisher-1405'
@@ -142,7 +142,8 @@ function newDraft(session) {
   return { base: state.base, existing: Boolean(session), slug: session?.path.split('/').at(-1) || '', customSlug: null,
     title: { ...blankPair(), ...session?.title }, summary: { ...blankPair(), ...session?.summary },
     writeOverview: !session, overview: { fa: { concepts: '', outcomes: '' }, en: { concepts: '', outcomes: '' } },
-    confirmSolutions: false, resources: Object.fromEntries(state.materials.map(item => [item.key, blankResource(item, session)])) }
+    confirmSolutions: false, removeSession: false,
+    resources: Object.fromEntries(state.materials.map(item => [item.key, blankResource(item, session)])) }
 }
 const nextNumber = () => state.sessions.length + 1
 const suggestion = () => suggestedSlug(draft.title.en, nextNumber())
@@ -324,7 +325,16 @@ function renderMetadata() {
   }
   host.replaceChildren()
   if (draft.existing) {
-    const checkbox = element('input', { type: 'checkbox', checked: draft.writeOverview })
+    const removal = element('input', { type: 'checkbox', checked: Boolean(draft.removeSession) })
+    removal.addEventListener('change', () => {
+      draft.removeSession = removal.checked
+      change()
+      renderMetadata()
+      renderResources()
+    })
+    host.append(element('label', { class: 'check-label' }, [removal, t('removeSession')]),
+      element('p', { class: 'muted' }, [t('removeSessionHint')]))
+    const checkbox = element('input', { type: 'checkbox', checked: draft.writeOverview, disabled: Boolean(draft.removeSession) })
     checkbox.addEventListener('change', () => { draft.writeOverview = checkbox.checked; change(); renderMetadata() })
     host.append(element('label', { class: 'check-label' }, [checkbox, t('editOverview')]))
   }
@@ -583,6 +593,7 @@ function textResourceEditor(item, existing) {
   return body
 }
 function needsSolutionConfirmation() {
+  if (draft.removeSession) return false
   return state.materials.some(item => changesSolution(item, draft.resources[item.key], existingMaterial(item)))
 }
 function renderResources() {
@@ -592,19 +603,20 @@ function renderResources() {
   for (const item of state.materials) {
     const source = draft.resources[item.key]
     const existing = existingMaterial(item)
-    const toggle = element('input', { type: 'checkbox', checked: source.selected || existing, disabled: existing })
+    const selected = resourceSelected(previous(), item.key, source)
+    const toggle = element('input', { type: 'checkbox', checked: selected, disabled: Boolean(draft.removeSession) })
     toggle.addEventListener('change', () => {
       source.selected = toggle.checked
       resourceChanged(item)
       renderResources()
     })
     const control = element('div', { class: 'resource-control' }, [element('label', {}, [toggle, t(item.key)])])
-    if (existing) control.append(element('small', {}, [t('published')]))
-    else if (!source.selected && languages.some(lang => pdfOptions(item.key, lang).length)) {
+    if (existing) control.append(element('small', { class: selected ? '' : 'removed' }, [t(selected ? 'published' : 'removedOnPublish')]))
+    else if (!selected && languages.some(lang => pdfOptions(item.key, lang).length)) {
       control.append(element('small', { class: 'available' }, [t('pdfAvailable')]))
     }
     const card = element('section', { class: 'resource', 'data-material': item.key }, [control])
-    if (source.selected || existing) {
+    if (selected) {
       const format = draftFormat(item, source, existing)
       const body = element('div', { class: 'resource-body' })
       if (item.kind !== 'pdf') body.append(formatField(item, source, format))
@@ -633,6 +645,11 @@ function renderResources() {
 function localChecks() {
   const checks = []
   const add = (label, detail, ok) => checks.push({ label, detail, ok: Boolean(ok) })
+  if (draft.removeSession) {
+    const target = previous()
+    add(msg('removeSessionCheck'), target ? target.title[uiLanguage] : msg('removeSessionMissing'), Boolean(target && draft.existing))
+    return checks
+  }
   const validSlug = slugReady()
   add(msg('slugCheck'), validSlug ? draft.slug : msg('slugInvalid', { example: sessionPrefix(nextNumber()) + 'topic' }), validSlug)
   for (const lang of columnOrder()) {
@@ -647,7 +664,7 @@ function localChecks() {
   for (const item of state.materials) {
     const source = draft.resources[item.key]
     const existing = existingMaterial(item)
-    if (!source.selected && !existing) continue
+    if (!resourceSelected(previous(), item.key, source)) continue
     const format = draftFormat(item, source, existing)
     if (includesPdf(format)) {
       const pdfs = columnOrder().map(lang => ({ lang, asset: currentPdf(item, lang) })).filter(item => item.asset)
@@ -664,7 +681,7 @@ function localChecks() {
       add(msg('resourceFormatCheck', { resource: msg(item.key), format: 'Markdown' }), valid ? '' : msg('textNeeded'), valid)
     }
     if (item.questions) {
-      const paired = draft.resources[item.questions].selected || publishedMaterial(previous(), item.questions)
+      const paired = resourceSelected(previous(), item.questions, draft.resources[item.questions])
       add(msg('pairedQuestions', { resource: msg(item.key) }), paired ? '' : msg('pairedQuestionsNeeded'), paired)
     }
   }
@@ -697,7 +714,9 @@ function renderReview() {
   if (prepared) {
     const button = element('button', { type: 'button', class: 'primary', id: 'publish', disabled: busy || pendingFiles.size > 0 }, [t('publish')])
     button.addEventListener('click', () => {
-      if (!prepared || !window.confirm(t('confirmPublish', { title: prepared.title[uiLanguage] }))) return
+      const confirmation = prepared.action === 'removeSession' ? 'confirmRemoveSession'
+        : prepared.deleted?.length ? 'confirmRemoveResources' : 'confirmPublish'
+      if (!prepared || !window.confirm(t(confirmation, { title: prepared.title[uiLanguage] }))) return
       action('pushing', async () => {
         const published = await api('publish', { id: prepared.id })
         prepared = undefined
@@ -706,9 +725,11 @@ function renderReview() {
         showDeployment(published)
       })
     })
+    const removed = new Set(prepared.deleted || [])
     const files = element('details', {}, [
       element('summary', {}, [t('filesToPublish', { count: formatNumber(prepared.paths.length) })]),
-      element('ul', { dir: 'ltr' }, prepared.paths.map(path => element('li', {}, [path])))
+      element('ul', { dir: 'ltr' }, prepared.paths.map(path => element('li', { class: removed.has(path) ? 'removed-path' : '' },
+        [removed.has(path) ? '− ' : '', path])))
     ])
     const [first, second] = columnOrder()
     host.replaceChildren(
@@ -728,7 +749,8 @@ function renderReview() {
 }
 async function showDeployment(published) {
   const active = {
-    status: msg('commitPending', { commit: published.commit.slice(0, 7) }), url: published.actionsPage
+    status: msg('commitPending', { commit: published.commit.slice(0, 7) }), url: published.actionsPage,
+    action: published.action || 'publish'
   }
   deployment = active
   renderReview()
@@ -739,8 +761,9 @@ async function showDeployment(published) {
       if (deployment !== active) return
       active.url = result.url
       if (result.status === 'live') {
-        active.status = msg('deployLive')
-        active.pages = result
+        active.action = result.action || active.action
+        active.status = msg(active.action === 'removeSession' ? 'deployRemovedSession' : active.action === 'removeResources' ? 'deployUpdated' : 'deployLive')
+        active.pages = active.action === 'removeSession' ? undefined : result
         renderReview()
         message(msg('deploySuccess'))
         return
@@ -768,10 +791,11 @@ function resume(prior, session) {
   next.writeOverview = prior.writeOverview
   next.overview = prior.overview
   next.confirmSolutions = prior.confirmSolutions
+  next.removeSession = Boolean(prior.removeSession) && Boolean(session)
   for (const item of state.materials) {
     const fromDraft = prior.resources?.[item.key]
     const target = next.resources[item.key]
-    if (!fromDraft || (!fromDraft.selected && target.selected)) continue
+    if (!fromDraft) continue
     const existing = publishedMaterial(session, item.key)
     const resource = { ...target, ...fromDraft, format: draftFormat(item, fromDraft, existing) }
     if (resource.mode === 'keep' && (!existing || !includesMarkdown(publishedFormat(item, existing)))) resource.mode = 'form'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import ts from 'typescript'
-import { buildPlan, loadCourse, updateRegistry } from './content.mjs'
+import { buildPlan, loadCourse, removeRegistrySession, updateRegistry } from './content.mjs'
 
 test('editing a newly generated session replaces its quoted properties', async () => {
   const source = 'export const courseSessions = []\n'
@@ -118,4 +118,123 @@ test('PDF-only solutions still require the corresponding questions and a Release
   const plan = buildPlan({ courseRepository: repository, courseSessions: [] }, draft, new Map())
   assert(plan.checks.some(check => check.label.key === 'pairedQuestions' && !check.ok))
   assert(plan.checks.some(check => check.detail?.key === 'pdfRequired' && !check.ok))
+})
+
+const removalSlug = 's01-remove-materials'
+const removalPath = '/sessions/' + removalSlug
+const removalTitle = { en: 'Removal', fa: 'حذف' }
+const removalSummary = { en: 'Removal summary', fa: 'خلاصهٔ حذف' }
+const removalPresentation = 'cpp-1405-1406-s01-remove-materials-presentation-en-v1.pdf'
+const removalRelease = repository + '/releases/download/course-materials-1405/' + removalPresentation
+const removalSession = {
+  path: removalPath, status: 'approved', title: removalTitle, summary: removalSummary,
+  notes: true, materials: {
+    presentation: { en: { file: removalPresentation, release: removalRelease } },
+    workshop: true, 'workshop-solutions': true
+  }
+}
+const removalFiles = () => {
+  const files = new Map()
+  for (const prefix of ['', 'fa/']) {
+    for (const key of [undefined, 'presentation', 'workshop', 'workshop-solutions', 'notes']) {
+      const route = (prefix ? prefix : '') + 'sessions/' + removalSlug + (key ? '/' + key : '') + '.md'
+      files.set(route, 'existing')
+    }
+  }
+  return files
+}
+const removalDraft = resources => ({
+  existing: true, slug: removalSlug, title: removalTitle, summary: removalSummary,
+  writeOverview: false, confirmSolutions: false, resources
+})
+
+test('unchecking published resources removes their pages, metadata and Release references', () => {
+  const course = { courseRepository: repository, courseSessions: [removalSession] }
+  const blocked = buildPlan(course, removalDraft({
+    workshop: { selected: false, format: 'markdown', mode: 'keep' },
+    'workshop-solutions': { selected: true, format: 'markdown', mode: 'keep' }
+  }), removalFiles())
+  assert(blocked.checks.some(check => check.label?.key === 'pairedQuestions' && !check.ok))
+
+  const removed = buildPlan(course, removalDraft({
+    presentation: { selected: false, format: 'pdf' },
+    workshop: { selected: false, format: 'markdown', mode: 'keep' },
+    'workshop-solutions': { selected: false, format: 'markdown', mode: 'keep' },
+    notes: { selected: false, format: 'markdown', mode: 'form' }
+  }), removalFiles())
+  assert(removed.checks.every(check => check.ok))
+  assert.deepEqual(removed.next.materials, {})
+  assert.equal(Object.hasOwn(removed.next, 'notes'), false)
+  assert.equal(removed.releases.size, 0)
+  assert.deepEqual([...removed.deletions].sort(), [
+    'fa/sessions/' + removalSlug + '/notes.md', 'fa/sessions/' + removalSlug + '/presentation.md',
+    'fa/sessions/' + removalSlug + '/workshop-solutions.md', 'fa/sessions/' + removalSlug + '/workshop.md',
+    'sessions/' + removalSlug + '/notes.md', 'sessions/' + removalSlug + '/presentation.md',
+    'sessions/' + removalSlug + '/workshop-solutions.md', 'sessions/' + removalSlug + '/workshop.md'
+  ])
+  assert.equal(removed.files.size, 0)
+})
+
+test('removing a complete session deletes overview, resources and stray files and drops its Release references', () => {
+  const otherPdf = 'cpp-1405-1406-s02-other-presentation-en-v1.pdf'
+  const other = {
+    path: '/sessions/s02-other', status: 'approved',
+    title: { en: 'Other', fa: 'دیگر' }, summary: { en: 'Other summary', fa: 'خلاصهٔ دیگر' },
+    materials: { presentation: { en: { file: otherPdf, release: repository + '/releases/download/course-materials-1405/' + otherPdf } } }
+  }
+  const files = removalFiles()
+  files.set('sessions/' + removalSlug + '/extra-note.md', 'stray')
+  const course = { courseRepository: repository, courseSessions: [removalSession, other] }
+  const plan = buildPlan(course, {
+    existing: true, removeSession: true, slug: removalSlug, title: { fa: '', en: '' }, summary: { fa: '', en: '' },
+    writeOverview: false, resources: {}
+  }, files)
+  assert(plan.checks.every(check => check.ok))
+  assert.equal(plan.mode, 'remove-session')
+  assert.equal(plan.previous, removalSession)
+  assert.equal(plan.files.size, 0)
+  assert.equal(plan.deletions.size, 11)
+  assert(plan.deletions.has('sessions/' + removalSlug + '/extra-note.md'))
+  assert(plan.deletions.has('fa/sessions/' + removalSlug + '.md'))
+  assert.deepEqual([...plan.releases.keys()], [otherPdf])
+  const missing = buildPlan(course, { existing: true, removeSession: true, slug: 's01-unknown', resources: {} }, new Map())
+  assert(missing.checks.some(check => !check.ok))
+  assert.equal(missing.deletions.size, 0)
+})
+
+test('registry edits remove optional notes and material keys without damaging other sessions', async () => {
+  const source = 'export const courseSessions = [\n  {\n    "path": "/sessions/s01-test",\n    "status": "approved",\n    "title": { "en": "T", "fa": "ت" },\n    "summary": { "en": "S", "fa": "س" },\n    "materials": { "presentation": { "en": { "file": "a.pdf", "release": "https://example.test/a.pdf" } } },\n    "notes": true\n  }\n]\n'
+  const loaded = await loadCourse(source)
+  const withoutNotes = { ...loaded.courseSessions[0] }
+  delete withoutNotes.notes
+  const edited = updateRegistry(source, loaded.courseSessions, withoutNotes)
+  assert.equal(edited.includes('"notes"'), false)
+  const reloaded = await loadCourse(edited)
+  assert.equal(Object.hasOwn(reloaded.courseSessions[0], 'notes'), false)
+  assert.deepEqual(reloaded.courseSessions[0].materials, withoutNotes.materials)
+  const withoutMaterials = { ...reloaded.courseSessions[0], materials: {} }
+  const editedAgain = updateRegistry(edited, reloaded.courseSessions, withoutMaterials)
+  assert.deepEqual((await loadCourse(editedAgain)).courseSessions[0].materials, {})
+})
+
+test('removing a session from the registry keeps the remaining entries valid at every position', async () => {
+  const make = slug => ({
+    path: '/sessions/' + slug, status: 'approved',
+    title: { en: slug, fa: slug }, summary: { en: slug, fa: slug }, materials: { workshop: true }
+  })
+  const [a, b, c] = ['s01-a', 's02-b', 's03-c'].map(make)
+  let source = 'export const courseSessions = []\n'
+  source = updateRegistry(source, [], a)
+  source = updateRegistry(source, [a], b)
+  source = updateRegistry(source, [a, b], c)
+  const all = (await loadCourse(source)).courseSessions
+  const paths = value => value.map(item => item.path)
+  assert.deepEqual(paths((await loadCourse(removeRegistrySession(source, all, b.path))).courseSessions), [a.path, c.path])
+  assert.deepEqual(paths((await loadCourse(removeRegistrySession(source, all, a.path))).courseSessions), [b.path, c.path])
+  assert.deepEqual(paths((await loadCourse(removeRegistrySession(source, all, c.path))).courseSessions), [a.path, b.path])
+  const one = 'export const courseSessions = []\n'
+  const single = updateRegistry(one, [], a)
+  const empty = removeRegistrySession(single, [a], a.path)
+  assert.deepEqual((await loadCourse(empty)).courseSessions, [])
+  assert.match(empty, /export const courseSessions = \[\]/)
 })

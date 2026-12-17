@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { languages, pagePath, pdfVersion, sessionPrefix, slugPattern } from './naming.mjs'
 import { overviewText, pdfText, resourceReady, resourceText, text, withPdfReader } from './markdown.mjs'
 import { msg, PublisherError } from './messages.mjs'
-import { changesSolution, draftFormat, includesMarkdown, includesPdf, publishedFormat, publishedMaterial, publishedPdf, resourceFormats } from './formats.mjs'
+import { changesSolution, draftFormat, includesMarkdown, includesPdf, publishedFormat, publishedMaterial, publishedPdf, resourceFormats, resourceSelected } from './formats.mjs'
 
 export const courseFile = '.vitepress/course.ts'
 export const releaseTag = 'course-materials-1405'
@@ -28,16 +28,44 @@ export async function loadCourse(source) {
   return await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'))
 }
 
+function isSessionFile(file, slug) {
+  return file === 'sessions/' + slug + '.md' || file === 'fa/sessions/' + slug + '.md'
+    || file.startsWith('sessions/' + slug + '/') || file.startsWith('fa/sessions/' + slug + '/')
+}
+function addReleases(releases, sessions) {
+  for (const session of sessions) {
+    for (const material of materials) {
+      const assets = publishedPdf(material, publishedMaterial(session, material.key))
+      for (const asset of Object.values(assets || {})) {
+        if (!releases.has(asset.file)) releases.set(asset.file, { url: asset.release })
+      }
+    }
+  }
+}
+
 export function buildPlan(course, draft, currentFiles) {
   const checks = []
   const check = (label, detail, ok) => checks.push({ label: typeof label === 'string' ? msg(label) : label, detail, ok: Boolean(ok) })
   const files = new Map()
+  const deletions = new Set()
   const releases = new Map()
   const { slug } = draft
   const safeSlug = typeof slug === 'string' && slugPattern.test(slug)
   const path = '/sessions/' + (safeSlug ? slug : '')
   const previous = course.courseSessions.find(item => item.path === path)
   const expectedPrefix = sessionPrefix(course.courseSessions.length + 1)
+  if (draft.removeSession) {
+    const removable = safeSlug && draft.existing === true && Boolean(previous)
+    check('slugCheck', removable ? slug : msg('slugInvalid', { example: expectedPrefix + 'topic' }), removable)
+    check('removeSessionCheck', previous?.title?.en || previous?.title?.fa || slug || msg('removeSessionMissing'), removable)
+    if (removable) {
+      for (const file of currentFiles.keys()) {
+        if (isSessionFile(file, slug)) deletions.add(file)
+      }
+      addReleases(releases, course.courseSessions.filter(item => item !== previous))
+    }
+    return { checks, files, deletions, releases, next: undefined, previous, mode: 'remove-session' }
+  }
   const slugReady = safeSlug && (draft.existing === true ? Boolean(previous) : !previous && slug.startsWith(expectedPrefix))
   check('slugCheck', slugReady ? slug : msg('slugInvalid', { example: expectedPrefix + 'topic' }), slugReady)
   const next = {
@@ -66,6 +94,15 @@ export function buildPlan(course, draft, currentFiles) {
     const key = material.key
     const source = draft.resources?.[key]
     const existing = publishedMaterial(previous, key)
+    if (existing && source?.selected === false) {
+      for (const lang of languages) {
+        const route = pagePath(slug, lang, key)
+        if (currentFiles.has(route)) deletions.add(route)
+      }
+      if (key === 'notes') delete next.notes
+      else delete next.materials[key]
+      continue
+    }
     if (!source?.selected && !existing) continue
     const format = draftFormat(material, source, existing)
     if (!resourceFormats.includes(format)) {
@@ -81,7 +118,7 @@ export function buildPlan(course, draft, currentFiles) {
     }))
 
     if (material.questions) {
-      const attached = draft.resources?.[material.questions]?.selected || previous?.materials[material.questions]
+      const attached = resourceSelected(previous, material.questions, draft.resources?.[material.questions])
       check(msg('pairedQuestions', { resource: msg(key) }), attached ? '' : msg('pairedQuestionsNeeded'), attached)
       if (changesSolution(material, source, existing)) {
         check(msg('solutionsTiming', { resource: msg(key) }), draft.confirmSolutions === true ? '' : msg('solutionsNeeded'), draft.confirmSolutions === true)
@@ -134,15 +171,8 @@ export function buildPlan(course, draft, currentFiles) {
   }
   const finalSessions = course.courseSessions.map(item => item === previous ? next : item)
   if (!previous) finalSessions.push(next)
-  for (const session of finalSessions) {
-    for (const material of materials) {
-      const assets = publishedPdf(material, publishedMaterial(session, material.key))
-      for (const asset of Object.values(assets || {})) {
-        if (!releases.has(asset.file)) releases.set(asset.file, { url: asset.release })
-      }
-    }
-  }
-  return { checks, files, releases, next, previous }
+  addReleases(releases, finalSessions)
+  return { checks, files, deletions, releases, next, previous }
 }
 
 function registryArray(src) {
@@ -175,19 +205,67 @@ export function updateRegistry(src, sessions, next) {
   const entry = array.elements[i]
   const edits = []
   const additions = []
+  const removals = []
+  const propertyIndex = key => entry.properties.findIndex(prop => ts.isPropertyAssignment(prop)
+    && (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) && prop.name.text === key)
   for (const key of ['title', 'summary', 'materials', 'notes', 'status']) {
     if (isDeepStrictEqual(previous[key], next[key])) continue
-    const property = entry.properties.find(prop => ts.isPropertyAssignment(prop)
-      && (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) && prop.name.text === key)
-    if (property) edits.push({ start: property.initializer.getStart(ast), end: property.initializer.end, value: printable(next[key], '    ') })
-    else additions.push(key + ': ' + printable(next[key], '    '))
+    const index = propertyIndex(key)
+    if (next[key] === undefined) {
+      if (index !== -1) removals.push(index)
+      continue
+    }
+    if (index !== -1) {
+      const property = entry.properties[index]
+      edits.push({ start: property.initializer.getStart(ast), end: property.initializer.end, value: printable(next[key], '    ') })
+    } else additions.push(key + ': ' + printable(next[key], '    '))
+  }
+  for (const index of removals.sort((a, b) => b - a)) {
+    const property = entry.properties[index]
+    if (index === entry.properties.length - 1) {
+      if (index === 0) {
+        edits.push({ start: property.getStart(ast), end: property.end, value: '' })
+      } else {
+        const previousEnd = entry.properties[index - 1].end
+        const offset = src.slice(previousEnd, property.getStart(ast)).indexOf(',')
+        if (offset === -1) throw new PublisherError('registryIncompatible')
+        edits.push({ start: previousEnd + offset, end: property.end, value: '' })
+      }
+    } else {
+      edits.push({ start: property.getStart(ast), end: entry.properties[index + 1].getStart(ast), value: '' })
+    }
   }
   if (additions.length) {
-    const at = entry.properties.at(-1).end
-    edits.unshift({ start: at, end: at, value: ',\n    ' + additions.join(',\n    ') })
+    const lastRemaining = entry.properties.filter((_, index) => !removals.includes(index)).at(-1) ?? entry.properties.at(-1)
+    if (!lastRemaining) throw new PublisherError('registryIncompatible')
+    edits.unshift({ start: lastRemaining.end, end: lastRemaining.end, value: ',\n    ' + additions.join(',\n    ') })
   }
   for (const edit of edits.sort((a, b) => b.start - a.start)) {
     src = src.slice(0, edit.start) + edit.value + src.slice(edit.end)
   }
   return src
+}
+
+export function removeRegistrySession(src, sessions, path) {
+  const { ast, array } = registryArray(src)
+  if (array.elements.length !== sessions.length || array.elements.some(item => !ts.isObjectLiteralExpression(item))) {
+    throw new PublisherError('registryIncompatible')
+  }
+  const index = sessions.findIndex(item => item.path === path)
+  if (index === -1) throw new PublisherError('registryIncompatible')
+  const elements = array.elements
+  if (elements.length === 1) {
+    const start = array.getStart(ast) + 1
+    const end = array.end - 1
+    return src.slice(0, start) + src.slice(end)
+  }
+  if (index < elements.length - 1) {
+    const start = elements[index].getStart(ast)
+    const end = elements[index + 1].getStart(ast)
+    return src.slice(0, start) + src.slice(end)
+  }
+  const previousEnd = elements[index - 1].end
+  const offset = src.slice(previousEnd, elements[index].getStart(ast)).indexOf(',')
+  if (offset === -1) throw new PublisherError('registryIncompatible')
+  return src.slice(0, previousEnd + offset) + src.slice(elements[index].end)
 }

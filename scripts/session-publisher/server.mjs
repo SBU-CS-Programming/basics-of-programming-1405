@@ -1,12 +1,12 @@
 import { execFile, spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
-import { mkdir, mkdtemp, readFile, realpath, rm, rmdir, symlink, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, rmdir, symlink, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { assetUrl, buildPlan, courseFile, loadCourse, materials, releaseTag, updateRegistry } from './content.mjs'
+import { assetUrl, buildPlan, courseFile, loadCourse, materials, releaseTag, removeRegistrySession, updateRegistry } from './content.mjs'
 import { languages, pagePath, slugPattern } from './naming.mjs'
 import { errorMessage, msg, PublisherError, translate } from './messages.mjs'
 
@@ -166,6 +166,30 @@ export async function startPublisher({ port = 4179, open = false } = {}) {
     locked = true
     try { return await work() } finally { locked = false }
   }
+  async function sessionFiles(root, slug) {
+    const files = new Map()
+    for (const prefix of ['', 'fa/']) {
+      const base = prefix + 'sessions/'
+      const overview = base + slug + '.md'
+      const content = await readFile(join(root, overview), 'utf8').catch(error => {
+        if (error.code !== 'ENOENT') throw error
+      })
+      if (content !== undefined) files.set(overview, content)
+      const walk = async relative => {
+        const entries = await readdir(join(root, relative), { withFileTypes: true }).catch(error => {
+          if (error.code !== 'ENOENT') throw error
+          return []
+        })
+        for (const entry of entries) {
+          const path = relative + '/' + entry.name
+          if (entry.isDirectory()) await walk(path)
+          else if (entry.isFile()) files.set(path, await readFile(join(root, path), 'utf8'))
+        }
+      }
+      await walk(base + slug)
+    }
+    return files
+  }
   async function getState() {
     return exclusive(async () => {
       const fresh = await cleanSnapshot()
@@ -187,20 +211,10 @@ export async function startPublisher({ port = 4179, open = false } = {}) {
         if (candidate.base !== draft.base) {
           throw new PublisherError('draftStale')
         }
-        const currentFiles = new Map()
-        if (slugPattern.test(draft.slug) && draft.existing) {
-          for (const lang of languages) {
-            for (const key of [undefined, ...materials.map(item => item.key)]) {
-              const path = pagePath(draft.slug, lang, key)
-              const contents = await readFile(join(candidate.dir, path), 'utf8').catch(error => {
-                if (error.code !== 'ENOENT') throw error
-              })
-              if (contents !== undefined) currentFiles.set(path, contents)
-            }
-          }
-        }
+        const currentFiles = slugPattern.test(draft.slug) && draft.existing
+          ? await sessionFiles(candidate.dir, draft.slug) : new Map()
         const plan = buildPlan(candidate.course, draft, currentFiles)
-        const { checks, files } = plan
+        const { checks, files, deletions = new Set() } = plan
         if (checks.some(check => !check.ok)) return { checks }
         const add = (label, detail, ok) => checks.push({ label: msg(label), detail, ok })
         if (plan.releases.size) {
@@ -220,9 +234,12 @@ export async function startPublisher({ port = 4179, open = false } = {}) {
           }
         }
         if (checks.some(check => !check.ok)) return { checks }
-        const registry = updateRegistry(candidate.source, candidate.course.courseSessions, plan.next)
+        const registry = plan.mode === 'remove-session'
+          ? removeRegistrySession(candidate.source, candidate.course.courseSessions, plan.previous.path)
+          : updateRegistry(candidate.source, candidate.course.courseSessions, plan.next)
         if (registry !== candidate.source) files.set(courseFile, registry)
-        if (!files.size) return { checks, message: msg('noChanges') }
+        if (!files.size && !deletions.size) return { checks, message: msg('noChanges') }
+        for (const path of deletions) await rm(join(candidate.dir, path), { force: true })
         for (const [path, contents] of files) {
           const target = join(candidate.dir, path)
           await mkdir(dirname(target), { recursive: true })
@@ -245,15 +262,18 @@ export async function startPublisher({ port = 4179, open = false } = {}) {
           add(validation, errorMessage(error), false)
           return { checks }
         }
-        await git(candidate.dir, 'add', '--', ...files.keys())
+        const changedPaths = [...files.keys(), ...deletions]
+        await git(candidate.dir, 'add', '-A', '--', ...changedPaths)
         await git(candidate.dir, 'diff', '--cached', '--check')
         const paths = (await git(candidate.dir, 'diff', '--cached', '--name-only', '-z')).split('\0').filter(Boolean)
-        if (paths.some(path => !files.has(path))) throw new PublisherError('unexpectedCommitPath')
+        const allowed = new Set(changedPaths)
+        if (paths.some(path => !allowed.has(path))) throw new PublisherError('unexpectedCommitPath')
         if (!paths.length) return { checks, message: msg('unchanged') }
         const id = randomUUID()
         const tree = (await git(candidate.dir, 'write-tree')).trim()
-        prepared = { dir: candidate.dir, base: candidate.base, id, tree, paths, slug: draft.slug, title: plan.next.title }
-        return { checks, id, paths, title: plan.next.title, slug: draft.slug }
+        const action = plan.mode === 'remove-session' ? 'removeSession' : deletions.size ? 'removeResources' : 'publish'
+        prepared = { dir: candidate.dir, base: candidate.base, id, tree, paths, slug: draft.slug, title: (plan.next || plan.previous).title, action, deleted: [...deletions] }
+        return { checks, id, paths, deleted: [...deletions], action, title: prepared.title, slug: draft.slug }
       } finally {
         if (prepared?.dir !== candidate.dir) await dispose(candidate.dir)
       }
@@ -265,25 +285,28 @@ export async function startPublisher({ port = 4179, open = false } = {}) {
       const plan = prepared
       const tip = (await git(plan.dir, 'ls-remote', 'origin', 'refs/heads/main')).trim().split(/\s+/)[0]
       if (plan.commit && tip === plan.commit) {
-        submissions.set(plan.commit, plan.slug)
-        return { commit: plan.commit, actionsPage }
+        submissions.set(plan.commit, { slug: plan.slug, action: plan.action })
+        return { commit: plan.commit, actionsPage, action: plan.action }
       }
       if (tip !== plan.base) throw new PublisherError('branchChanged')
       if (!plan.commit) {
         const stagedTree = (await git(plan.dir, 'write-tree')).trim()
         if (stagedTree !== plan.tree) throw new PublisherError('stagedChanged')
-        await git(plan.dir, 'commit', '-m', 'docs(sessions): publish ' + plan.slug)
+        const commitMessage = plan.action === 'removeSession' ? 'docs(sessions): remove ' + plan.slug
+          : plan.deleted?.length ? 'docs(sessions): update ' + plan.slug : 'docs(sessions): publish ' + plan.slug
+        await git(plan.dir, 'commit', '-m', commitMessage)
         plan.commit = (await git(plan.dir, 'rev-parse', 'HEAD')).trim()
       }
       const committedTree = (await git(plan.dir, 'rev-parse', plan.commit + '^{tree}')).trim()
       if (committedTree !== plan.tree) throw new PublisherError('commitChanged')
       await git(plan.dir, 'push', 'origin', plan.commit + ':refs/heads/main')
-      submissions.set(plan.commit, plan.slug)
-      return { commit: plan.commit, actionsPage }
+      submissions.set(plan.commit, { slug: plan.slug, action: plan.action })
+      return { commit: plan.commit, actionsPage, action: plan.action }
     })
   }
   async function deployment(sha) {
     if (!commitPattern.test(sha) || !submissions.has(sha)) throw new PublisherError('badDeployment')
+    const submission = submissions.get(sha)
     const response = await fetch(api + '/actions/workflows/site.yml/runs?event=push&head_sha=' + sha + '&per_page=1', { signal: AbortSignal.timeout(15_000) })
     if (!response.ok) return { status: 'unknown', url: actionsPage }
     const run = (await response.json()).workflow_runs[0]
@@ -294,12 +317,14 @@ export async function startPublisher({ port = 4179, open = false } = {}) {
     if (!jobResponse.ok) return { status: 'unknown', url: run.html_url }
     const deploy = (await jobResponse.json()).jobs.find(job => job.name === 'Deploy approved site')
     if (deploy?.conclusion !== 'success') return { status: 'failed', url: run.html_url }
+    // A removed session intentionally has no live page to probe; the deploy job is the source of truth.
+    if (submission.action === 'removeSession') return { status: 'live', url: run.html_url, action: submission.action }
     const courseBase = snapshot?.course.courseBase || '/basics-of-programming-1405/'
-    const en = pagesOrigin + courseBase + 'sessions/' + submissions.get(sha) + '.html'
-    const fa = pagesOrigin + courseBase + 'fa/sessions/' + submissions.get(sha) + '.html'
+    const en = pagesOrigin + courseBase + 'sessions/' + submission.slug + '.html'
+    const fa = pagesOrigin + courseBase + 'fa/sessions/' + submission.slug + '.html'
     const pages = await Promise.all([fa, en].map(url => fetch(url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(15_000) })))
     return pages.every(page => page.ok)
-      ? { status: 'live', url: run.html_url, fa, en }
+      ? { status: 'live', url: run.html_url, fa, en, action: submission.action }
       : { status: 'pending', url: run.html_url }
   }
 

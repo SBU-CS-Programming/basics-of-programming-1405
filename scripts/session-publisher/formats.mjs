@@ -6,6 +6,12 @@ export function publishedMaterial(session, key) {
   return key === 'notes' ? session?.notes : session?.materials[key]
 }
 
+export function resourceSelected(session, key, source) {
+  if (source?.selected === false) return false
+  if (source?.selected === true) return true
+  return Boolean(publishedMaterial(session, key))
+}
+
 export function publishedPdf(item, value) {
   return item.kind === 'pdf' ? value : value?.pdf
 }
@@ -21,6 +27,7 @@ export function draftFormat(item, source, existing) {
 }
 
 export function changesSolution(item, source, existing) {
+  if (source?.selected === false) return false
   if (!item.questions || (!existing && !source?.selected)) return false
   const format = draftFormat(item, source, existing)
   return !existing || format !== publishedFormat(item, existing)
