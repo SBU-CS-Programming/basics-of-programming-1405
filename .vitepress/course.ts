@@ -287,7 +287,8 @@ export const courseSessions: CourseSession[] = [
           "file": "cpp-1405-1406-s06-loops-and-debugging-presentation-en-v1.pdf",
           "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s06-loops-and-debugging-presentation-en-v1.pdf"
         }
-      }
+      },
+      "workshop": true
     }
   }
 ]
