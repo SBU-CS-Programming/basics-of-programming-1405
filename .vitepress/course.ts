@@ -240,7 +240,8 @@ export const courseSessions: CourseSession[] = [
       },
       "workshop": true,
       "workshop-solutions": true,
-      "weekly-questions": true
+      "weekly-questions": true,
+      "weekly-solutions": true
     }
   },
   {
@@ -267,7 +268,8 @@ export const courseSessions: CourseSession[] = [
           "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s05-conditions-instructor-en-v1.pdf"
         }
       },
-      "workshop": true
+      "workshop": true,
+      "workshop-solutions": true
     }
   },
   {
@@ -293,7 +295,8 @@ export const courseSessions: CourseSession[] = [
           "file": "cpp-1405-1406-s06-loops-and-debugging-instructor-en-v1.pdf",
           "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s06-loops-and-debugging-instructor-en-v1.pdf"
         }
-      }
+      },
+      "workshop": true
     }
   },
   {
