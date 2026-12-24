@@ -240,7 +240,8 @@ export const courseSessions: CourseSession[] = [
       },
       "workshop": true,
       "workshop-solutions": true,
-      "weekly-questions": true
+      "weekly-questions": true,
+      "weekly-solutions": true
     }
   },
   {
