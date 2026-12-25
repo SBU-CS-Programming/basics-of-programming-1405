@@ -324,7 +324,8 @@ export const courseSessions: CourseSession[] = [
           "file": "cpp-1405-1406-s07-functions-1-instructor-en-v1.pdf",
           "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s07-functions-1-instructor-en-v1.pdf"
         }
-      }
+      },
+      "workshop": true
     }
   },
   {
@@ -344,7 +345,8 @@ export const courseSessions: CourseSession[] = [
           "file": "cpp-1405-1406-s08-functions-2-recursion-presentation-en-v1.pdf",
           "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s08-functions-2-recursion-presentation-en-v1.pdf"
         }
-      }
+      },
+      "workshop": true
     }
   }
 ]
