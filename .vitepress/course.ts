@@ -297,7 +297,8 @@ export const courseSessions: CourseSession[] = [
         }
       },
       "workshop": true,
-      "weekly-questions": true
+      "weekly-questions": true,
+      "workshop-solutions": true
     }
   },
   {
