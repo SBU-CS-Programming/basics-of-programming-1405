@@ -290,8 +290,60 @@ export const courseSessions: CourseSession[] = [
           "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s06-loops-and-debugging-presentation-en-v1.pdf"
         }
       },
+      "instructor": {
+        "en": {
+          "file": "cpp-1405-1406-s06-loops-and-debugging-instructor-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s06-loops-and-debugging-instructor-en-v1.pdf"
+        }
+      },
       "workshop": true,
       "weekly-questions": true
+    }
+  },
+  {
+    "path": "/sessions/s07-functions-1",
+    "status": "approved",
+    "title": {
+      "fa": "توابع ۱",
+      "en": "Functions 1"
+    },
+    "summary": {
+      "fa": "برنامه‌ها را با توابع قابل‌استفادهٔ مجدد سازمان‌دهی کنید: توابع را اعلان و فراخوانی کنید، پارامترها را با مقدار یا مرجع بفرستید و دامنه و مقدار بازگشتی را مدیریت کنید.",
+      "en": "Organize programs into reusable functions: declare and call them, pass parameters by value or by reference, and manage scope and return values."
+    },
+    "materials": {
+      "presentation": {
+        "en": {
+          "file": "cpp-1405-1406-s07-functions-1-presentation-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s07-functions-1-presentation-en-v1.pdf"
+        }
+      },
+      "instructor": {
+        "en": {
+          "file": "cpp-1405-1406-s07-functions-1-instructor-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s07-functions-1-instructor-en-v1.pdf"
+        }
+      }
+    }
+  },
+  {
+    "path": "/sessions/s08-functions-2-recursion",
+    "status": "approved",
+    "title": {
+      "fa": "توابع ۲ (بازگشت)",
+      "en": "Functions 2 (Recursion)"
+    },
+    "summary": {
+      "fa": "مسائل را با تعریف توابع بازگشتی حل کنید: حالت پایه را مشخص کنید، از پیشرفت به سمت آن مطمئن شوید و مسیر فراخوانی‌ها و بازگشت‌ها را دنبال کنید.",
+      "en": "Solve problems by defining recursive functions: identify base cases, make progress toward them, and trace calls and returns."
+    },
+    "materials": {
+      "presentation": {
+        "en": {
+          "file": "cpp-1405-1406-s08-functions-2-recursion-presentation-en-v1.pdf",
+          "release": "https://github.com/sbu-cs-programming/basics-of-programming-1405/releases/download/course-materials-1405/cpp-1405-1406-s08-functions-2-recursion-presentation-en-v1.pdf"
+        }
+      }
     }
   }
 ]
